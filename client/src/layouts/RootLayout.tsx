@@ -1,5 +1,11 @@
 import { Outlet } from "react-router-dom";
+import { ScrollToTop } from "@/components/common/ScrollToTop";
 
 export function RootLayout() {
-  return <Outlet />;
+  return (
+    <>
+      <ScrollToTop />
+      <Outlet />
+    </>
+  );
 }

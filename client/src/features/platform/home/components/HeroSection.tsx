@@ -12,6 +12,9 @@ import { Container } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
+import { Link } from "react-router-dom";
+import { paths } from "@/routes/paths";
+
 const modules = [
   { name: "Tổng quan", icon: LayoutDashboard },
   { name: "Bán hàng", icon: ShoppingCart },
@@ -43,10 +46,10 @@ export function HeroSection() {
 
             <div className="flex flex-wrap gap-4">
               <Button asChild size="lg" className="h-12 px-6">
-                <a href="#products">
+                <Link to={paths.products.coffee}>
                   Khám phá BizCoffee
                   <ArrowRight className="ml-2 size-4" />
-                </a>
+                </Link>
               </Button>
 
               <Button asChild variant="outline" size="lg" className="h-12 px-6">

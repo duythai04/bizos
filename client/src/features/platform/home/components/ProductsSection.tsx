@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { products } from "@/config/products";
 
+import { Link } from "react-router-dom";
+import { paths } from "@/routes/paths";
+
 export function ProductsSection() {
   return (
     <section id="products" className="scroll-mt-24 py-20 lg:py-28">
@@ -38,10 +41,10 @@ export function ProductsSection() {
                 </p>
 
                 <Button asChild>
-                  <a href="#features">
-                    Khám phá tính năng
+                  <Link to={paths.products.coffee}>
+                    Tìm hiểu BizCoffee
                     <ArrowRight className="ml-2 size-4" />
-                  </a>
+                  </Link>
                 </Button>
               </div>
 

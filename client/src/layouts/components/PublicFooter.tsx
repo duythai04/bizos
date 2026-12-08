@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/brand";
 import { Container } from "@/components/common";
 import { siteConfig } from "@/config/site";
+import { paths } from "@/routes/paths";
 
 export function PublicFooter() {
   return (
@@ -21,12 +22,12 @@ export function PublicFooter() {
           <div className="space-y-4">
             <h3 className="font-semibold">Sản phẩm</h3>
 
-            <a
-              href="/#products"
+            <Link
+              to={paths.products.coffee}
               className="block text-sm text-muted-foreground hover:text-brand"
             >
               BizCoffee
-            </a>
+            </Link>
           </div>
 
           <div className="space-y-4">

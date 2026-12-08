@@ -12,6 +12,8 @@ import { DashboardPage } from "@/features/coffee/dashboard";
 
 import { PublicLayout } from "@/layouts/PublicLayout";
 
+import { CoffeeProductPage } from "@/features/platform/products";
+
 import { paths } from "./paths";
 
 export const router = createBrowserRouter([
@@ -28,6 +30,15 @@ export const router = createBrowserRouter([
             element: <HomePage />,
           },
         ],
+      },
+
+      {
+        path: paths.products.root,
+        element: <Navigate to={paths.products.coffee} replace />,
+      },
+      {
+        path: paths.products.coffee,
+        element: <CoffeeProductPage />,
       },
       {
         path: paths.auth.root,

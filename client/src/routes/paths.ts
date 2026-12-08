@@ -13,6 +13,11 @@ export const paths = {
     dashboard: "/coffee/dashboard",
   },
 
+  products: {
+    root: "/products",
+    coffee: "/products/coffee",
+  },
+
   admin: {
     root: "/admin",
   },
