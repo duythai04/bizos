@@ -15,9 +15,15 @@ class ArchitectureDocumentationTest {
         Documenter.Options options = Documenter.Options.defaults()
                 .withOutputFolder("target/modulith-docs");
 
+        Documenter.DiagramOptions diagramOptions =
+                Documenter.DiagramOptions.defaults()
+                        .withElementsWithoutRelationships(
+                                Documenter.DiagramOptions.ElementsWithoutRelationships.VISIBLE
+                        );
+
         new Documenter(modules, options)
-                .writeModulesAsPlantUml()
-                .writeIndividualModulesAsPlantUml()
+                .writeModulesAsPlantUml(diagramOptions)
+                .writeIndividualModulesAsPlantUml(diagramOptions)
                 .writeModuleCanvases();
     }
 }
