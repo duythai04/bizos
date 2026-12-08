@@ -1,5 +1,5 @@
-# Logs
-logs
+# logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,18 +7,45 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# dependencies
+node_modules/
+
+# build
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# environment
+.env
+.env.*
 *.local
 
-# Editor directories and files
+!.env.example
+!.env.development
+!.env.production
+!.env.test
+
+# testing
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# editor
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# operating system
+.DS_Store
+Thumbs.db
+
+# temporary files
+*.tmp
+*.swp

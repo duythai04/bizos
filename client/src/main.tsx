@@ -1,10 +1,19 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { env } from "@/config/env";
+import App from "./App";
+import "./index.css";
 
-createRoot(document.getElementById('root')!).render(
+document.title = env.isDevelopment
+  ? `${env.appName} - Development`
+  : env.appName;
+
+if (env.enableDebug) {
+  console.info("BizOS environment", env);
+}
+
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,
-)
+);
