@@ -1,6 +1,9 @@
 @ApplicationModule(
     displayName = "Core",
-    allowedDependencies = {"shared"}
+    allowedDependencies = {
+        "shared::response",
+        "shared::exception"
+    }
 )
 package com.bizos.core;
 

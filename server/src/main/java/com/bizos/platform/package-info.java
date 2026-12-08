@@ -1,6 +1,10 @@
 @ApplicationModule(
     displayName = "Platform",
-    allowedDependencies = {"core", "shared"}
+    allowedDependencies = {
+        "core",
+        "shared::response",
+        "shared::exception"
+    }
 )
 package com.bizos.platform;
 

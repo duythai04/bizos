@@ -1,24 +1,24 @@
 package com.bizos.platform.health;
 
+import com.bizos.shared.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/v1/health")
 public class HealthController {
 
     @GetMapping
-    public HealthResponse health() {
-
-        return new HealthResponse(
-                true,
+    public ApiResponse<HealthResponse> health() {
+        HealthResponse response = new HealthResponse(
                 "BizOS",
-                "UP",
+                "UP"
+        );
+
+        return ApiResponse.success(
                 "BizOS Platform is running successfully",
-                Instant.now()
+                response
         );
     }
 }

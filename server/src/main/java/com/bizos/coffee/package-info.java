@@ -1,6 +1,10 @@
 @ApplicationModule(
     displayName = "Coffee",
-    allowedDependencies = {"core", "shared"}
+    allowedDependencies = {
+        "core",
+        "shared::response",
+        "shared::exception"
+    }
 )
 package com.bizos.coffee;
 
