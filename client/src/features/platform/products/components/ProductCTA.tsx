@@ -33,8 +33,8 @@ export function ProductCTA() {
               size="lg"
               className="h-12 bg-white px-6 text-emerald-950 hover:bg-emerald-50"
             >
-              <Link to={paths.home}>
-                Khám phá nền tảng BizOS
+              <Link to={paths.pricing}>
+                Khám phá các gói dịch vụ
                 <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>

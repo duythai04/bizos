@@ -14,6 +14,8 @@ import { PublicLayout } from "@/layouts/PublicLayout";
 
 import { CoffeeProductPage } from "@/features/platform/products";
 
+import { PricingPage } from "@/features/platform/pricing";
+
 import { paths } from "./paths";
 
 export const router = createBrowserRouter([
@@ -28,6 +30,18 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <HomePage />,
+          },
+          {
+            path: paths.products.root,
+            element: <Navigate to={paths.products.coffee} replace />,
+          },
+          {
+            path: paths.products.coffee,
+            element: <CoffeeProductPage />,
+          },
+          {
+            path: paths.pricing,
+            element: <PricingPage />,
           },
         ],
       },

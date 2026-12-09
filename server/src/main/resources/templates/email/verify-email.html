@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xác thực tài khoản BizOS</title>
+  </head>
+
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background: #f1f5f9;
+      font-family: Arial, sans-serif;
+      color: #0f172a;
+    "
+  >
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+      <tr>
+        <td align="center" style="padding: 40px 16px">
+          <table
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            role="presentation"
+            style="
+              max-width: 600px;
+              background: #ffffff;
+              border-radius: 16px;
+              overflow: hidden;
+            "
+          >
+            <tr>
+              <td
+                style="
+                  background: #047857;
+                  padding: 32px;
+                  text-align: center;
+                  color: #ffffff;
+                "
+              >
+                <h1 style="margin: 0; font-size: 36px">BizOS</h1>
+
+                <p style="margin: 12px 0 0; font-size: 14px">
+                  Business Operating System
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding: 40px 32px">
+                <h2 style="margin: 0 0 24px; font-size: 26px">
+                  Xác thực tài khoản
+                </h2>
+
+                <p style="font-size: 16px; line-height: 1.7">
+                  Xin chào <strong>{{fullName}}</strong>,
+                </p>
+
+                <p style="font-size: 16px; line-height: 1.7">
+                  Cảm ơn bạn đã đăng ký tài khoản BizOS. Vui lòng xác thực địa
+                  chỉ email để kích hoạt tài khoản và bắt đầu sử dụng nền tảng.
+                </p>
+
+                <div style="text-align: center; margin: 36px 0">
+                  <a
+                    href="{{verificationUrl}}"
+                    style="
+                      display: inline-block;
+                      background: #047857;
+                      color: #ffffff;
+                      padding: 16px 32px;
+                      text-decoration: none;
+                      border-radius: 8px;
+                      font-size: 16px;
+                      font-weight: bold;
+                    "
+                  >
+                    Xác thực tài khoản
+                  </a>
+                </div>
+
+                <p style="font-size: 14px; line-height: 1.7; color: #64748b">
+                  Liên kết xác thực có hiệu lực trong {{expirationHours}} giờ.
+                </p>
+
+                <p style="font-size: 14px; line-height: 1.7; color: #64748b">
+                  Nếu bạn không thực hiện yêu cầu đăng ký này, vui lòng bỏ qua
+                  email.
+                </p>
+
+                <p style="margin-top: 32px; font-size: 15px">
+                  Trân trọng,<br />
+                  <strong>Đội ngũ BizOS</strong>
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td
+                style="background: #f8fafc; padding: 24px; text-align: center"
+              >
+                <p style="margin: 0; color: #64748b; font-size: 13px">
+                  BizOS — Vận hành thông minh, phát triển bền vững.
+                </p>
+
+                <p style="margin: 12px 0 0; color: #94a3b8; font-size: 12px">
+                  © {{year}} BizOS. All rights reserved.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

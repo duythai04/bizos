@@ -5,6 +5,8 @@ import { ProductBenefits } from "../components/ProductBenefits";
 import { ProductFeatures } from "../components/ProductFeatures";
 import { ProductWorkflow } from "../components/ProductWorkflow";
 import { ProductCTA } from "../components/ProductCTA";
+import { PageSEO } from "@/components/seo";
+import { seoConfig } from "@/config/seo";
 
 export function CoffeeProductPage() {
   const product = getProductBySlug("coffee");
@@ -15,6 +17,8 @@ export function CoffeeProductPage() {
 
   return (
     <>
+      <PageSEO {...seoConfig.pages.coffee} />
+
       <ProductHero />
 
       <ProductBenefits />

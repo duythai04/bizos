@@ -46,6 +46,20 @@ export function PublicFooter() {
             >
               Tính năng
             </a>
+
+            <Link
+              to={paths.pricing}
+              className="block text-sm text-muted-foreground hover:text-brand"
+            >
+              Bảng giá
+            </Link>
+
+            <a
+              href="/#solutions"
+              className="block text-sm text-muted-foreground hover:text-brand"
+            >
+              Giải pháp kinh doanh
+            </a>
           </div>
         </div>
 

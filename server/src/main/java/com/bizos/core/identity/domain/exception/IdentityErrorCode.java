@@ -1,0 +1,32 @@
+package com.bizos.core.identity.domain.exception;
+
+public enum IdentityErrorCode {
+
+    EMAIL_ALREADY_EXISTS,
+
+    USER_NOT_FOUND,
+
+    INVALID_CREDENTIALS,
+
+    EMAIL_NOT_VERIFIED,
+
+    ACCOUNT_SUSPENDED,
+
+    ACCOUNT_DISABLED,
+
+    INVALID_TOKEN,
+
+    TOKEN_EXPIRED,
+
+    TOKEN_ALREADY_USED,
+
+    SESSION_EXPIRED,
+
+    SESSION_REVOKED,
+
+    INVALID_PASSWORD,
+
+    PASSWORD_MISMATCH,
+
+    TOO_MANY_ATTEMPTS
+}

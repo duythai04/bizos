@@ -6,9 +6,26 @@ import { Container } from "@/components/common";
 import { Button } from "@/components/ui/button";
 
 const navigation = [
-  { label: "Sản phẩm", href: "/#products" },
-  { label: "Tính năng", href: "/#features" },
-  { label: "Về BizOS", href: "/#about" },
+  {
+    label: "Sản phẩm",
+    href: "/#products",
+  },
+  {
+    label: "Tính năng",
+    href: "/#features",
+  },
+  {
+    label: "Giải pháp",
+    href: "/#solutions",
+  },
+  {
+    label: "Bảng giá",
+    href: "/pricing",
+  },
+  {
+    label: "Về BizOS",
+    href: "/#about",
+  },
 ];
 
 export function PublicHeader() {

@@ -26,4 +26,6 @@ export const paths = {
     forbidden: "/403",
     notFound: "/404",
   },
+
+  pricing: "/pricing",
 } as const;
