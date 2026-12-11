@@ -25,15 +25,41 @@ public interface UserActionTokenRepository
             TokenType tokenType
     );
 
+    @Query("""
+            select t.user.id
+            from UserActionToken t
+            where t.tokenHash = :tokenHash
+              and t.tokenType = :tokenType
+            """)
+    Optional<Long> findUserIdByTokenHashAndTokenType(
+            @Param("tokenHash") String tokenHash,
+            @Param("tokenType") TokenType tokenType
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select t
             from UserActionToken t
             where t.tokenHash = :tokenHash
-            and t.tokenType = :tokenType
+              and t.tokenType = :tokenType
             """)
     Optional<UserActionToken> findForUpdate(
             @Param("tokenHash") String tokenHash,
+            @Param("tokenType") TokenType tokenType
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select t
+            from UserActionToken t
+            where t.user.id = :userId
+              and t.tokenType = :tokenType
+              and t.usedAt is null
+              and t.revokedAt is null
+            order by t.id
+            """)
+    List<UserActionToken> findUnusedTokensForUpdate(
+            @Param("userId") Long userId,
             @Param("tokenType") TokenType tokenType
     );
 }
