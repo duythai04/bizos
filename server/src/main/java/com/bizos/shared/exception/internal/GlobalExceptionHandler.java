@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.CacheControl;
 
 import java.util.List;
 
@@ -39,8 +40,11 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = exception.getErrorCode();
 
         if (errorCode.getStatus().is5xxServerError()) {
-            log.error("Business operation failed at {}",
-                    request.getRequestURI(), exception);
+            log.error(
+                "Business operation failed at {}, error type: {}",
+                request.getRequestURI(),
+        exception.getClass().getSimpleName()
+);
 
             return buildResponse(
                     errorCode,
@@ -192,8 +196,12 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         if (exception.getStatusCode().is5xxServerError()) {
-            log.error("Spring request failed at {}",
-                    request.getRequestURI(), exception);
+            log.error(
+                "Spring request failed at {}, status: {}, error type: {}",
+                request.getRequestURI(),
+                exception.getStatusCode().value(),
+                exception.getClass().getSimpleName()
+);
         }
 
         ErrorResponse response = new ErrorResponse(

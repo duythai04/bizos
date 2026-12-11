@@ -24,23 +24,29 @@ public class ResendVerificationService {
 
     private final UserRepository userRepository;
     private final EmailVerificationService verificationService;
-    private final VerificationEmailService emailService;
+    private final VerificationEmailService verificationEmailService;
+    private final IdentityRateLimitService rateLimitService;
 
     public ResendVerificationService(
             UserRepository userRepository,
             EmailVerificationService verificationService,
-            VerificationEmailService emailService
+            VerificationEmailService verificationEmailService,
+            IdentityRateLimitService rateLimitService
     ) {
         this.userRepository = userRepository;
         this.verificationService = verificationService;
-        this.emailService = emailService;
+        this.verificationEmailService = verificationEmailService;
+        this.rateLimitService = rateLimitService;
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void resend(String email) {
-
         String normalizedEmail = email.strip()
                 .toLowerCase(Locale.ROOT);
+
+        if (!rateLimitService.allowResendEmail(normalizedEmail)) {
+            return;
+        }
 
         Optional<User> optionalUser =
                 userRepository.findByEmail(normalizedEmail);
@@ -66,7 +72,7 @@ public class ResendVerificationService {
         EmailVerificationToken token = optionalToken.get();
 
         try {
-            emailService.send(token);
+            verificationEmailService.send(token);
 
         } catch (MailException exception) {
             log.warn(

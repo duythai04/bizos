@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class ResendVerificationServiceTest {
@@ -19,11 +20,11 @@ class ResendVerificationServiceTest {
     private UserRepository userRepository;
     private EmailVerificationService verificationService;
     private VerificationEmailService emailService;
+    private IdentityRateLimitService rateLimitService;
     private ResendVerificationService service;
 
     @BeforeEach
     void setUp() {
-
         userRepository = mock(UserRepository.class);
 
         verificationService =
@@ -32,15 +33,21 @@ class ResendVerificationServiceTest {
         emailService =
                 mock(VerificationEmailService.class);
 
+        rateLimitService =
+                mock(IdentityRateLimitService.class);
+
+        when(rateLimitService.allowResendEmail(anyString()))
+                .thenReturn(true);
+
         service = new ResendVerificationService(
                 userRepository,
                 verificationService,
-                emailService
+                emailService,
+                rateLimitService
         );
     }
 
     private User createUser() {
-
         User user = User.register(
                 "test@example.com",
                 "Nguyen Van Test"
@@ -52,7 +59,6 @@ class ResendVerificationServiceTest {
     }
 
     private EmailVerificationToken createToken(User user) {
-
         return new EmailVerificationToken(
                 user.getPublicId(),
                 user.getEmail(),
@@ -64,7 +70,6 @@ class ResendVerificationServiceTest {
 
     @Test
     void shouldResendVerificationEmail() {
-
         User user = createUser();
 
         EmailVerificationToken token = createToken(user);
@@ -77,29 +82,48 @@ class ResendVerificationServiceTest {
 
         service.resend("test@example.com");
 
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
+        verify(userRepository)
+                .findByEmail("test@example.com");
+
         verify(verificationService).issueToken(1L);
+
         verify(emailService).send(token);
     }
 
     @Test
     void shouldNormalizeEmail() {
-
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.empty());
 
         service.resend(" TEST@EXAMPLE.COM ");
 
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
         verify(userRepository)
                 .findByEmail("test@example.com");
+
+        verifyNoInteractions(
+                verificationService,
+                emailService
+        );
     }
 
     @Test
     void shouldIgnoreUnknownEmail() {
-
         when(userRepository.findByEmail("unknown@example.com"))
                 .thenReturn(Optional.empty());
 
         service.resend("unknown@example.com");
+
+        verify(rateLimitService)
+                .allowResendEmail("unknown@example.com");
+
+        verify(userRepository)
+                .findByEmail("unknown@example.com");
 
         verifyNoInteractions(
                 verificationService,
@@ -109,7 +133,6 @@ class ResendVerificationServiceTest {
 
     @Test
     void shouldIgnoreVerifiedAccount() {
-
         User user = createUser();
 
         user.verifyEmail();
@@ -119,6 +142,9 @@ class ResendVerificationServiceTest {
 
         service.resend("test@example.com");
 
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
         verifyNoInteractions(
                 verificationService,
                 emailService
@@ -127,7 +153,6 @@ class ResendVerificationServiceTest {
 
     @Test
     void shouldIgnoreDisabledAccount() {
-
         User user = createUser();
 
         user.disable();
@@ -137,6 +162,9 @@ class ResendVerificationServiceTest {
 
         service.resend("test@example.com");
 
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
         verifyNoInteractions(
                 verificationService,
                 emailService
@@ -145,7 +173,6 @@ class ResendVerificationServiceTest {
 
     @Test
     void shouldIgnoreTokenIssuanceRejection() {
-
         User user = createUser();
 
         when(userRepository.findByEmail("test@example.com"))
@@ -156,12 +183,16 @@ class ResendVerificationServiceTest {
 
         service.resend("test@example.com");
 
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
+        verify(verificationService).issueToken(1L);
+
         verifyNoInteractions(emailService);
     }
 
     @Test
     void shouldHandleEmailDeliveryFailure() {
-
         User user = createUser();
 
         EmailVerificationToken token = createToken(user);
@@ -180,6 +211,28 @@ class ResendVerificationServiceTest {
                 () -> service.resend("test@example.com")
         );
 
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
         verify(emailService).send(token);
+    }
+
+    @Test
+    void shouldNotSendEmailWhenRateLimitExceeded() {
+        when(rateLimitService.allowResendEmail("test@example.com"))
+                .thenReturn(false);
+
+        assertDoesNotThrow(
+                () -> service.resend("test@example.com")
+        );
+
+        verify(rateLimitService)
+                .allowResendEmail("test@example.com");
+
+        verifyNoInteractions(
+                userRepository,
+                verificationService,
+                emailService
+        );
     }
 }

@@ -2,7 +2,8 @@
         displayName = "Identity",
         allowedDependencies = {
                 "shared::response",
-                "shared::exception"
+                "shared::exception",
+                "shared::ratelimit"
         }
 )
 package com.bizos.core.identity;
