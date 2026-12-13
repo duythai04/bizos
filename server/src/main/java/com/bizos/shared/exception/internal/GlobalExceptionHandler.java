@@ -221,49 +221,52 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleUnexpectedException(
-            Exception exception,
-            HttpServletRequest request
-    ) {
-        log.error(
-                "Unexpected error at {} {}",
-                request.getMethod(),
-                request.getRequestURI(),
-                exception
-        );
+public ResponseEntity<ErrorResponse> handleUnexpectedException(
+        Exception exception,
+        HttpServletRequest request
+) {
+    log.error(
+            "Unexpected error at {} {}, error type: {}",
+            request.getMethod(),
+            request.getRequestURI(),
+            exception.getClass().getSimpleName()
+    );
 
-        return buildResponse(
-                ErrorCode.INTERNAL_SERVER_ERROR,
-                ErrorCode.INTERNAL_SERVER_ERROR.getMessage(),
-                request
-        );
-    }
-
+    return buildResponse(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            ErrorCode.INTERNAL_SERVER_ERROR.getMessage(),
+            request
+    );
+}
     private ResponseEntity<ErrorResponse> buildResponse(
-            ErrorCode errorCode,
-            String message,
-            HttpServletRequest request
-    ) {
-        return ResponseEntity.status(errorCode.getStatus())
-                .body(ErrorResponse.of(
-                        errorCode,
-                        message,
-                        request.getRequestURI()
-                ));
-    }
+        ErrorCode errorCode,
+        String message,
+        HttpServletRequest request
+) {
+    return ResponseEntity
+            .status(errorCode.getStatus())
+            .cacheControl(CacheControl.noStore())
+            .body(ErrorResponse.of(
+                    errorCode,
+                    message,
+                    request.getRequestURI()
+            ));
+}
 
     private ResponseEntity<ErrorResponse> buildValidationResponse(
-            List<ValidationError> errors,
-            HttpServletRequest request
-    ) {
-        ErrorCode errorCode = ErrorCode.VALIDATION_ERROR;
+        List<ValidationError> errors,
+        HttpServletRequest request
+) {
+    ErrorCode errorCode = ErrorCode.VALIDATION_ERROR;
 
-        return ResponseEntity.status(errorCode.getStatus())
-                .body(ErrorResponse.of(
-                        errorCode,
-                        errorCode.getMessage(),
-                        request.getRequestURI(),
-                        errors
-                ));
-    }
+    return ResponseEntity
+            .status(errorCode.getStatus())
+            .cacheControl(CacheControl.noStore())
+            .body(ErrorResponse.of(
+                    errorCode,
+                    errorCode.getMessage(),
+                    request.getRequestURI(),
+                    errors
+            ));
+}
 }

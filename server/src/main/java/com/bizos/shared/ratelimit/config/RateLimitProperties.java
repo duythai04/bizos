@@ -13,7 +13,10 @@ public record RateLimitProperties(
         RateLimitRule resendIp,
         RateLimitRule resendEmail,
         RateLimitRule resendCooldown,
-        RateLimitRule verificationIp
+        RateLimitRule verificationIp,
+        RateLimitRule loginIp,
+        RateLimitRule loginEmail,
+        RateLimitRule loginIpEmail
 ) {
 
     public RateLimitProperties {
@@ -35,6 +38,9 @@ public record RateLimitProperties(
         Objects.requireNonNull(resendEmail);
         Objects.requireNonNull(resendCooldown);
         Objects.requireNonNull(verificationIp);
+        Objects.requireNonNull(loginIp);
+        Objects.requireNonNull(loginEmail);
+        Objects.requireNonNull(loginIpEmail);
 
         if (resendCooldown.limit() != 1) {
             throw new IllegalArgumentException(

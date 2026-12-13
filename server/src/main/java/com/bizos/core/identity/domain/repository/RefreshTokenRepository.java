@@ -12,6 +12,7 @@ import java.util.Optional;
 
 public interface RefreshTokenRepository
         extends JpaRepository<RefreshToken, Long> {
+        boolean existsBySessionId(Long sessionId);
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 

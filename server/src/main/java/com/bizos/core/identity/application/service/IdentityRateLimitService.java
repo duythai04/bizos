@@ -106,6 +106,57 @@ public class IdentityRateLimitService {
         return result.allowed();
     }
 
+
+    public void checkLoginIp(String ipAddress) {
+        String key = keyGenerator.generate(
+                "identity:login:ip",
+                ipAddress
+        );
+
+        RateLimitResult result = rateLimitService.acquire(
+                new RateLimitRequest(
+                        key,
+                        properties.loginIp()
+                )
+        );
+
+        requireAllowed(result);
+        }
+
+
+        public void checkLoginIdentity(
+        String ipAddress,
+        String email
+) {
+    String normalizedEmail = email.strip()
+            .toLowerCase(Locale.ROOT);
+
+    String emailKey = keyGenerator.generate(
+            "identity:login:email",
+            normalizedEmail
+    );
+
+    String ipEmailKey = keyGenerator.generate(
+            "identity:login:ip-email",
+            ipAddress + "\u0000" + normalizedEmail
+    );
+
+    RateLimitResult result = rateLimitService.acquire(
+            List.of(
+                    new RateLimitRequest(
+                            emailKey,
+                            properties.loginEmail()
+                    ),
+                    new RateLimitRequest(
+                            ipEmailKey,
+                            properties.loginIpEmail()
+                    )
+            )
+    );
+
+    requireAllowed(result);
+}
+
     private void requireAllowed(RateLimitResult result) {
         if (!result.allowed()) {
             throw new RateLimitExceededException(

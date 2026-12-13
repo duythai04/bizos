@@ -1,10 +1,13 @@
 package com.bizos.core.identity.domain.exception;
 
 import com.bizos.core.identity.api.controller.RegistrationController;
+
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.core.annotation.Order;
+
 import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -31,7 +34,9 @@ public class RegistrationExceptionHandler {
                         ? HttpStatus.CONFLICT
                         : HttpStatus.BAD_REQUEST;
 
-        return ResponseEntity.status(status)
+        return ResponseEntity
+                .status(status)
+                .cacheControl(CacheControl.noStore())
                 .body(Map.of(
                         "success", false,
                         "code", exception.getErrorCode().name(),
@@ -56,7 +61,9 @@ public class RegistrationExceptionHandler {
                             violation.getConstraintName()
                     )) {
 
-                return ResponseEntity.status(HttpStatus.CONFLICT)
+                return ResponseEntity
+                        .status(HttpStatus.CONFLICT)
+                        .cacheControl(CacheControl.noStore())
                         .body(Map.of(
                                 "success", false,
                                 "code", "EMAIL_ALREADY_EXISTS",
@@ -72,6 +79,7 @@ public class RegistrationExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .cacheControl(CacheControl.noStore())
                 .body(Map.of(
                         "success", false,
                         "code", "INTERNAL_SERVER_ERROR",

@@ -23,15 +23,15 @@ class RateLimitKeyGeneratorTest {
         RateLimitProperties properties =
                 new RateLimitProperties(
                         "bizos:test",
-                        "ab".repeat(32),
-                        rule,
-                        rule,
-                        rule,
-                        new RateLimitRule(
-                                1,
-                                Duration.ofSeconds(60)
-                        ),
-                        rule
+                        "a".repeat(64),
+                        new RateLimitRule(5, Duration.ofMinutes(15)),
+                        new RateLimitRule(20, Duration.ofHours(1)),
+                        new RateLimitRule(5, Duration.ofHours(1)),
+                        new RateLimitRule(1, Duration.ofMinutes(1)),
+                        new RateLimitRule(10, Duration.ofMinutes(5)),
+                        new RateLimitRule(30, Duration.ofMinutes(5)),
+                        new RateLimitRule(10, Duration.ofMinutes(15)),
+                        new RateLimitRule(5, Duration.ofMinutes(5))
                 );
 
         generator = new RateLimitKeyGenerator(properties);

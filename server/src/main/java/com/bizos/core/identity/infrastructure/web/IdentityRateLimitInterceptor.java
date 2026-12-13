@@ -2,8 +2,10 @@ package com.bizos.core.identity.infrastructure.web;
 
 import com.bizos.core.identity.application.service.IdentityRateLimitService;
 import com.bizos.shared.ratelimit.support.ClientIpResolver;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
@@ -52,6 +54,9 @@ public class IdentityRateLimitInterceptor
 
             case "/api/v1/auth/resend-verification" ->
                     rateLimitService.checkResendIp(ipAddress);
+
+            case "/api/v1/auth/login" ->
+                    rateLimitService.checkLoginIp(ipAddress);
 
             default -> {
             }
