@@ -1,5 +1,4 @@
 package com.bizos.core.identity.domain.exception;
-
 public enum IdentityErrorCode {
 
     EMAIL_ALREADY_EXISTS,
@@ -19,6 +18,8 @@ public enum IdentityErrorCode {
     TOKEN_EXPIRED,
 
     TOKEN_ALREADY_USED,
+
+    SESSION_NOT_FOUND,
 
     SESSION_EXPIRED,
 

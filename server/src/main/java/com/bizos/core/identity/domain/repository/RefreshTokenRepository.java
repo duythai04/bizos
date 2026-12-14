@@ -34,6 +34,18 @@ public interface RefreshTokenRepository
             @Param("tokenHash") String tokenHash
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("""
+                select t
+                from RefreshToken t
+                where t.session.id = :sessionId
+                and t.revokedAt is null
+                order by t.id
+                """)
+        List<RefreshToken> findUnrevokedTokensForUpdate(
+                @Param("sessionId") Long sessionId
+        );
+
 
     @Query("""
         select t.session.id

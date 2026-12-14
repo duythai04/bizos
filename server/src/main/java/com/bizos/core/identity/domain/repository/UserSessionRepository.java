@@ -43,4 +43,36 @@ public interface UserSessionRepository
     Optional<UserSession> findByIdForUpdate(
             @Param("id") Long id
     );
+
+    List<UserSession>
+    findAllByUserIdAndStatusAndExpiresAtAfterOrderByLastActivityAtDesc(
+            Long userId,
+            SessionStatus status,
+            Instant now
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select s
+            from UserSession s
+            where s.publicId = :publicId
+            and s.user.id = :userId
+            """)
+    Optional<UserSession> findOwnedSessionForUpdate(
+            @Param("publicId") String publicId,
+            @Param("userId") Long userId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select s
+            from UserSession s
+            where s.user.id = :userId
+            and s.status = :status
+            order by s.id
+            """)
+    List<UserSession> findAllByUserIdAndStatusForUpdate(
+            @Param("userId") Long userId,
+            @Param("status") SessionStatus status
+    );
 }

@@ -13,13 +13,15 @@ import com.bizos.core.identity.infrastructure.token.SecureTokenGenerator;
 import com.bizos.core.identity.infrastructure.token.TokenHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
 @Service
 public class RefreshTokenService {
+
+    private final SessionRevocationService sessionRevocationService;
+
 
     private static final Pattern TOKEN_PATTERN =
             Pattern.compile("[A-Za-z0-9_-]{43}");
@@ -33,13 +35,14 @@ public class RefreshTokenService {
     private final RefreshTokenProperties properties;
 
     public RefreshTokenService(
-            UserRepository userRepository,
-            UserSessionRepository sessionRepository,
-            RefreshTokenRepository tokenRepository,
-            SecureTokenGenerator tokenGenerator,
-            TokenHasher tokenHasher,
-            JwtTokenService jwtTokenService,
-            RefreshTokenProperties properties
+        UserRepository userRepository,
+        UserSessionRepository sessionRepository,
+        RefreshTokenRepository tokenRepository,
+        SecureTokenGenerator tokenGenerator,
+        TokenHasher tokenHasher,
+        JwtTokenService jwtTokenService,
+        RefreshTokenProperties properties,
+        SessionRevocationService sessionRevocationService
     ) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
@@ -48,6 +51,7 @@ public class RefreshTokenService {
         this.tokenHasher = tokenHasher;
         this.jwtTokenService = jwtTokenService;
         this.properties = properties;
+        this.sessionRevocationService = sessionRevocationService;
     }
 
     @Transactional
@@ -112,7 +116,7 @@ public class RefreshTokenService {
         }
 
         if (currentToken.isUsed()) {
-            revokeSession(session);
+            sessionRevocationService.revokeLockedSession(session);
 
             return RefreshTokenResult.reuseDetected();
         }
@@ -162,15 +166,5 @@ public class RefreshTokenService {
         );
     }
 
-    private void revokeSession(UserSession session) {
-
-        session.revoke();
-
-        var tokens = tokenRepository
-                .findAllBySessionIdAndRevokedAtIsNull(
-                        session.getId()
-                );
-
-        tokens.forEach(RefreshToken::revoke);
-    }
+    
 }
