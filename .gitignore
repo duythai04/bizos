@@ -47,3 +47,5 @@ __pycache__/
 .venv/
 
 /secrets/
+__pycache__/
+*.py[cod]

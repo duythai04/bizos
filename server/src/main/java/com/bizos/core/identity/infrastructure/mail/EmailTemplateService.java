@@ -31,7 +31,29 @@ public class EmailTemplateService {
                         "expirationHours",
                         String.valueOf(expirationHours),
                         "year",
-                        String.valueOf(Year.now(ZoneOffset.UTC).getValue())
+                        String.valueOf(
+                                Year.now(ZoneOffset.UTC).getValue()
+                        )
+                )
+        );
+    }
+
+    public String renderPasswordResetEmail(
+            String fullName,
+            String resetUrl,
+            long expirationMinutes
+    ) {
+        return render(
+                "reset-password.html",
+                Map.of(
+                        "fullName", fullName,
+                        "resetUrl", resetUrl,
+                        "expirationMinutes",
+                        String.valueOf(expirationMinutes),
+                        "year",
+                        String.valueOf(
+                                Year.now(ZoneOffset.UTC).getValue()
+                        )
                 )
         );
     }

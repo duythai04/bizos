@@ -105,48 +105,65 @@ class LoginRateLimitIntegrationTest {
         );
     }
 
-    private void configureRules(
-            RateLimitRule loginIp,
-            RateLimitRule loginEmail,
-            RateLimitRule loginIpEmail
-    ) {
-        properties = new RateLimitProperties(
-                keyPrefix,
-                "a".repeat(64),
-                new RateLimitRule(
-                        5,
-                        Duration.ofMinutes(15)
-                ),
-                new RateLimitRule(
-                        20,
-                        Duration.ofHours(1)
-                ),
-                new RateLimitRule(
-                        5,
-                        Duration.ofHours(1)
-                ),
-                new RateLimitRule(
-                        1,
-                        Duration.ofMinutes(1)
-                ),
-                new RateLimitRule(
-                        10,
-                        Duration.ofMinutes(5)
-                ),
-                loginIp,
-                loginEmail,
-                loginIpEmail
-        );
+  private void configureRules(
+        RateLimitRule loginIp,
+        RateLimitRule loginEmail,
+        RateLimitRule loginIpEmail
+) {
+    properties = new RateLimitProperties(
+            keyPrefix,
+            "a".repeat(64),
+            new RateLimitRule(
+                    5,
+                    Duration.ofMinutes(15)
+            ),
+            new RateLimitRule(
+                    20,
+                    Duration.ofHours(1)
+            ),
+            new RateLimitRule(
+                    5,
+                    Duration.ofHours(1)
+            ),
+            new RateLimitRule(
+                    1,
+                    Duration.ofMinutes(1)
+            ),
+            new RateLimitRule(
+                    10,
+                    Duration.ofMinutes(5)
+            ),
+            loginIp,
+            loginEmail,
+            loginIpEmail,
+            new RateLimitRule(
+                    10,
+                    Duration.ofMinutes(15)
+            ),
+            new RateLimitRule(
+                    5,
+                    Duration.ofHours(1)
+            ),
+            new RateLimitRule(
+                    1,
+                    Duration.ofSeconds(60)
+            ),
+            new RateLimitRule(
+                    10,
+                    Duration.ofMinutes(5)
+            )
+    );
 
-        keyGenerator =
-                new RateLimitKeyGenerator(properties);
+    keyGenerator =
+            new RateLimitKeyGenerator(properties);
 
-        identityService = new IdentityRateLimitService(
-                redisService,
-                keyGenerator,
-                properties
-        );
-    }
+    identityService = new IdentityRateLimitService(
+            redisService,
+            keyGenerator,
+            properties
+    );
+}
+    
 
     @AfterEach
     void cleanUp() {

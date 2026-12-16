@@ -1,0 +1,11 @@
+{
+  "folders": [
+	{
+		"name": "bizos",
+		"path": "../.."
+	}
+],
+  "settings": {
+    "java.compile.nullAnalysis.mode": "automatic"
+  }
+}

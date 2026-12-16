@@ -6,6 +6,7 @@ import com.bizos.shared.ratelimit.model.RateLimitRequest;
 import com.bizos.shared.ratelimit.model.RateLimitResult;
 import com.bizos.shared.ratelimit.service.RateLimitService;
 import com.bizos.shared.ratelimit.support.RateLimitKeyGenerator;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -29,6 +30,7 @@ public class IdentityRateLimitService {
     }
 
     public void checkRegistration(String ipAddress) {
+
         String key = keyGenerator.generate(
                 "identity:register:ip",
                 ipAddress
@@ -45,6 +47,7 @@ public class IdentityRateLimitService {
     }
 
     public void checkVerification(String ipAddress) {
+
         String key = keyGenerator.generate(
                 "identity:verify:ip",
                 ipAddress
@@ -61,6 +64,7 @@ public class IdentityRateLimitService {
     }
 
     public void checkResendIp(String ipAddress) {
+
         String key = keyGenerator.generate(
                 "identity:resend:ip",
                 ipAddress
@@ -77,6 +81,7 @@ public class IdentityRateLimitService {
     }
 
     public boolean allowResendEmail(String email) {
+
         String normalizedEmail = email.strip()
                 .toLowerCase(Locale.ROOT);
 
@@ -106,8 +111,8 @@ public class IdentityRateLimitService {
         return result.allowed();
     }
 
-
     public void checkLoginIp(String ipAddress) {
+
         String key = keyGenerator.generate(
                 "identity:login:ip",
                 ipAddress
@@ -121,43 +126,109 @@ public class IdentityRateLimitService {
         );
 
         requireAllowed(result);
-        }
+    }
 
+    public void checkLoginIdentity(
+            String ipAddress,
+            String email
+    ) {
 
-        public void checkLoginIdentity(
-        String ipAddress,
-        String email
-) {
-    String normalizedEmail = email.strip()
-            .toLowerCase(Locale.ROOT);
+        String normalizedEmail = email.strip()
+                .toLowerCase(Locale.ROOT);
 
-    String emailKey = keyGenerator.generate(
-            "identity:login:email",
-            normalizedEmail
-    );
+        String emailKey = keyGenerator.generate(
+                "identity:login:email",
+                normalizedEmail
+        );
 
-    String ipEmailKey = keyGenerator.generate(
-            "identity:login:ip-email",
-            ipAddress + "\u0000" + normalizedEmail
-    );
+        String ipEmailKey = keyGenerator.generate(
+                "identity:login:ip-email",
+                ipAddress + "\u0000" + normalizedEmail
+        );
 
-    RateLimitResult result = rateLimitService.acquire(
-            List.of(
-                    new RateLimitRequest(
-                            emailKey,
-                            properties.loginEmail()
-                    ),
-                    new RateLimitRequest(
-                            ipEmailKey,
-                            properties.loginIpEmail()
-                    )
-            )
-    );
+        RateLimitResult result = rateLimitService.acquire(
+                List.of(
+                        new RateLimitRequest(
+                                emailKey,
+                                properties.loginEmail()
+                        ),
+                        new RateLimitRequest(
+                                ipEmailKey,
+                                properties.loginIpEmail()
+                        )
+                )
+        );
 
-    requireAllowed(result);
-}
+        requireAllowed(result);
+    }
+
+    public void checkForgotPasswordIp(String ipAddress) {
+
+        String key = keyGenerator.generate(
+                "identity:forgot-password:ip",
+                ipAddress
+        );
+
+        RateLimitResult result = rateLimitService.acquire(
+                new RateLimitRequest(
+                        key,
+                        properties.forgotPasswordIp()
+                )
+        );
+
+        requireAllowed(result);
+    }
+
+    public boolean allowForgotPasswordEmail(String email) {
+
+        String normalizedEmail = email.strip()
+                .toLowerCase(Locale.ROOT);
+
+        String emailKey = keyGenerator.generate(
+                "identity:forgot-password:email",
+                normalizedEmail
+        );
+
+        String cooldownKey = keyGenerator.generate(
+                "identity:forgot-password:cooldown",
+                normalizedEmail
+        );
+
+        RateLimitResult result = rateLimitService.acquire(
+                List.of(
+                        new RateLimitRequest(
+                                emailKey,
+                                properties.forgotPasswordEmail()
+                        ),
+                        new RateLimitRequest(
+                                cooldownKey,
+                                properties.forgotPasswordCooldown()
+                        )
+                )
+        );
+
+        return result.allowed();
+    }
+
+    public void checkResetPasswordIp(String ipAddress) {
+
+        String key = keyGenerator.generate(
+                "identity:reset-password:ip",
+                ipAddress
+        );
+
+        RateLimitResult result = rateLimitService.acquire(
+                new RateLimitRequest(
+                        key,
+                        properties.resetPasswordIp()
+                )
+        );
+
+        requireAllowed(result);
+    }
 
     private void requireAllowed(RateLimitResult result) {
+
         if (!result.allowed()) {
             throw new RateLimitExceededException(
                     result.retryAfterSeconds()

@@ -15,6 +15,8 @@ import java.time.Duration;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 class IdentityLoginRateLimitServiceTest {
@@ -40,7 +42,11 @@ class IdentityLoginRateLimitServiceTest {
                 new RateLimitRule(10, Duration.ofMinutes(5)),
                 new RateLimitRule(30, Duration.ofMinutes(5)),
                 new RateLimitRule(10, Duration.ofMinutes(15)),
-                new RateLimitRule(5, Duration.ofMinutes(5))
+                new RateLimitRule(5, Duration.ofMinutes(5)),
+                new RateLimitRule(10, Duration.ofMinutes(15)),
+                new RateLimitRule(5, Duration.ofHours(1)),
+                new RateLimitRule(1, Duration.ofSeconds(60)),
+                new RateLimitRule(10, Duration.ofMinutes(5))
         );
 
         service = new IdentityRateLimitService(
