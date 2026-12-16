@@ -4,6 +4,7 @@ import { BrandMark } from "./BrandMark";
 interface BrandLogoProps {
   size?: "sm" | "md" | "lg";
   className?: string;
+  inverted?: boolean;
 }
 
 const sizes = {
@@ -21,15 +22,15 @@ const sizes = {
   },
 };
 
-export function BrandLogo({ size = "md", className }: BrandLogoProps) {
+export function BrandLogo({ size = "md", className, inverted }: BrandLogoProps) {
   const styles = sizes[size];
 
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark className={cn("text-brand", styles.icon)} />
 
-      <span className={cn("font-bold tracking-tight", styles.text)}>
-        Biz<span className="text-brand">OS</span>
+      <span className={cn("font-bold tracking-tight", styles.text, inverted && "text-white")}>
+        Biz<span className={inverted ? "text-emerald-300" : "text-brand"}>OS</span>
       </span>
     </span>
   );

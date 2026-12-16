@@ -6,12 +6,16 @@ export function ScrollToTop() {
 
   useEffect(() => {
     if (hash) {
-      const element = document.getElementById(hash.slice(1));
-
+      const id = decodeURIComponent(hash.slice(1));
+      const element = document.getElementById(id);
       if (element) {
-        element.scrollIntoView();
+        element.scrollIntoView({ behavior: "smooth" });
         return;
       }
+      const timer = window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      }, 80);
+      return () => window.clearTimeout(timer);
     }
 
     window.scrollTo({

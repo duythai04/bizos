@@ -1,37 +1,24 @@
-import { Container, SectionHeading } from "@/components/common";
-import { siteConfig } from "@/config/site";
-import { HeroSection } from "../components/HeroSection";
-import { ProductsSection } from "../components/ProductsSection";
-import { FeaturesSection } from "../components/FeaturesSection";
-import { BusinessSolutionsSection } from "../components/BusinessSolutionsSection";
+import { lazy, Suspense } from "react";
 import { PageSEO } from "@/components/seo";
 import { seoConfig } from "@/config/seo";
+import { HeroSection } from "../sections/HeroSection";
+import { BusinessValueSection } from "../sections/BusinessValueSection";
+import { PlatformIntroSection } from "../sections/PlatformIntroSection";
+import { FaqSchema } from "../components/FaqSchema";
+
+const HomeRest = lazy(() => import("./HomeRest"));
 
 function HomePage() {
   return (
     <>
       <PageSEO {...seoConfig.pages.home} />
-      
       <HeroSection />
-
-      <ProductsSection />
-
-      <FeaturesSection />
-
-      <BusinessSolutionsSection />
-
-      <section
-        id="about"
-        className="scroll-mt-24 border-t bg-muted py-20 lg:py-28"
-      >
-        <Container>
-          <SectionHeading
-            eyebrow="Về BizOS"
-            title={siteConfig.slogan}
-            description={siteConfig.description}
-          />
-        </Container>
-      </section>
+      <BusinessValueSection />
+      <PlatformIntroSection />
+      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+        <HomeRest />
+      </Suspense>
+      <FaqSchema />
     </>
   );
 }
