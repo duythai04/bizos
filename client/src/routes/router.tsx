@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import { RootLayout } from "@/layouts/RootLayout";
+import { PublicLayout } from "@/layouts/PublicLayout";
 
 import { HomePage } from "@/features/platform/home";
 
@@ -9,11 +10,7 @@ import { LoginPage, RegisterPage } from "@/features/core/auth";
 import { ForbiddenPage, NotFoundPage } from "@/features/platform/error";
 
 import { DashboardPage } from "@/features/coffee/dashboard";
-
-import { PublicLayout } from "@/layouts/PublicLayout";
-
 import { CoffeeProductPage } from "@/features/platform/products";
-
 import { PricingPage } from "@/features/platform/pricing";
 
 import { paths } from "./paths";
@@ -26,6 +23,7 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <PublicLayout />,
+
         children: [
           {
             index: true,
@@ -46,14 +44,6 @@ export const router = createBrowserRouter([
         ],
       },
 
-      {
-        path: paths.products.root,
-        element: <Navigate to={paths.products.coffee} replace />,
-      },
-      {
-        path: paths.products.coffee,
-        element: <CoffeeProductPage />,
-      },
       {
         path: paths.auth.root,
 

@@ -17,7 +17,13 @@ const validRequest = {
 
 describe("reset password schema", () => {
   it("should match reset password request type", () => {
-    expectTypeOf<ResetPasswordFormValues>().toEqualTypeOf<ResetPasswordRequest>();
+    expectTypeOf<ResetPasswordFormValues>().toExtend<ResetPasswordRequest>();
+
+    expectTypeOf<ResetPasswordRequest>().toExtend<ResetPasswordFormValues>();
+
+    expectTypeOf<keyof ResetPasswordFormValues>().toEqualTypeOf<
+      keyof ResetPasswordRequest
+    >();
   });
 
   it("should accept valid reset request", () => {
