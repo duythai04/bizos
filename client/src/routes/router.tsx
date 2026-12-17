@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import { RootLayout } from "@/layouts/RootLayout";
@@ -5,7 +6,7 @@ import { PublicLayout } from "@/layouts/PublicLayout";
 
 import { HomePage } from "@/features/platform/home";
 
-import { LoginPage, RegisterPage } from "@/features/core/auth";
+import { LoginPage } from "@/features/core/auth";
 
 import { ForbiddenPage, NotFoundPage } from "@/features/platform/error";
 
@@ -15,6 +16,11 @@ import { PricingPage } from "@/features/platform/pricing";
 
 import { paths } from "./paths";
 
+const LazyRegisterPage = lazy(() =>
+  import("@/features/core/auth/pages/RegisterPage").then((module) => ({
+    default: module.RegisterPage,
+  })),
+);
 export const router = createBrowserRouter([
   {
     path: paths.home,
@@ -58,7 +64,22 @@ export const router = createBrowserRouter([
           },
           {
             path: "register",
-            element: <RegisterPage />,
+            element: (
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    className="flex min-h-dvh items-center
+            justify-center text-sm
+            text-muted-foreground"
+                  >
+                    Đang tải trang đăng ký...
+                  </div>
+                }
+              >
+                <LazyRegisterPage />
+              </Suspense>
+            ),
           },
         ],
       },
