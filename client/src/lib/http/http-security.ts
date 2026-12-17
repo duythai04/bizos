@@ -67,3 +67,20 @@ export function validateApiBaseUrl(baseUrl: string): string {
 
   return normalized;
 }
+
+export function createBearerAuthorization(accessToken: string): string {
+  if (
+    typeof accessToken !== "string" ||
+    accessToken.length === 0 ||
+    accessToken.length > 8192 ||
+    !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(accessToken)
+  ) {
+    throw new ApiError({
+      kind: "unknown",
+      code: "INVALID_ACCESS_TOKEN",
+      message: "Invalid access token format",
+    });
+  }
+
+  return `Bearer ${accessToken}`;
+}

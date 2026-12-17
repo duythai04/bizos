@@ -1,6 +1,16 @@
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export type HttpMethod =
+  | "GET"
+  | "POST"
+  | "PUT"
+  | "PATCH"
+  | "DELETE";
 
-export type HttpQueryValue = string | number | boolean | null | undefined;
+export type HttpQueryValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined;
 
 export type HttpQueryParams = Record<
   string,
@@ -10,9 +20,11 @@ export type HttpQueryParams = Record<
 export interface HttpRequestOptions {
   params?: HttpQueryParams;
   signal?: AbortSignal;
+  accessToken?: string;
 }
 
-export interface HttpRequestConfig<TBody = unknown> extends HttpRequestOptions {
+export interface HttpRequestConfig<TBody = unknown>
+  extends HttpRequestOptions {
   method: HttpMethod;
   url: string;
   data?: TBody;

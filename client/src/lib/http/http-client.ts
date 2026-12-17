@@ -14,7 +14,11 @@ import { isApiResponse, isApiErrorResponse } from "./api-response.guards";
 
 import { normalizeHttpError } from "./http-error";
 
-import { validateApiEndpoint, validateApiBaseUrl } from "./http-security";
+import {
+  validateApiEndpoint,
+  validateApiBaseUrl,
+  createBearerAuthorization,
+} from "./http-security";
 
 import {
   CSRF_ENDPOINT,
@@ -116,6 +120,12 @@ export function createHttpClient(options: HttpClientOptions) {
         ...(config.signal !== undefined ? { signal: config.signal } : {}),
       };
 
+      const headers: Record<string, string> = {};
+
+      if (config.accessToken !== undefined) {
+        headers.Authorization = createBearerAuthorization(config.accessToken);
+      }
+
       const csrfRequired = requiresCsrfToken(config.method);
 
       if (csrfRequired) {
@@ -129,9 +139,11 @@ export function createHttpClient(options: HttpClientOptions) {
           });
         }
 
-        requestConfig.headers = {
-          [csrfToken.headerName]: csrfToken.token,
-        };
+        headers[csrfToken.headerName] = csrfToken.token;
+      }
+
+      if (Object.keys(headers).length > 0) {
+        requestConfig.headers = headers;
       }
 
       try {
