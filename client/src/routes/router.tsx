@@ -21,6 +21,12 @@ const LazyRegisterPage = lazy(() =>
     default: module.RegisterPage,
   })),
 );
+
+const LazyVerifyEmailPage = lazy(() =>
+  import("@/features/core/auth/pages/VerifyEmailPage").then((module) => ({
+    default: module.VerifyEmailPage,
+  })),
+);
 export const router = createBrowserRouter([
   {
     path: paths.home,
@@ -82,6 +88,26 @@ export const router = createBrowserRouter([
             ),
           },
         ],
+      },
+
+      {
+        path: "verify-email",
+        element: (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="flex min-h-dvh items-center
+            justify-center text-sm
+            text-muted-foreground"
+              >
+                Đang tải trang xác thực...
+              </div>
+            }
+          >
+            <LazyVerifyEmailPage />
+          </Suspense>
+        ),
       },
 
       {

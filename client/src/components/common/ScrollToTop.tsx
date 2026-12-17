@@ -5,8 +5,26 @@ export function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    const isAuthActionRoute =
+      pathname === "/auth/verify-email" || pathname === "/auth/reset-password";
+
+    if (isAuthActionRoute) {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: "instant",
+      });
+
+      return;
+    }
     if (hash) {
-      const id = decodeURIComponent(hash.slice(1));
+      let id: string;
+
+      try {
+        id = decodeURIComponent(hash.slice(1));
+      } catch {
+        return;
+      }
       const element = document.getElementById(id);
       if (element) {
         element.scrollIntoView({ behavior: "smooth" });
