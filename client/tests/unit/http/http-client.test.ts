@@ -22,7 +22,14 @@ function createTestClient(
   }),
 ) {
   const adapter = vi.fn<AxiosAdapter>(async (config) => ({
-    data,
+    data:
+      config.url === "/auth/csrf"
+        ? createSuccessResponse({
+            headerName: "X-XSRF-TOKEN",
+            token: "unit-test-csrf-token",
+          })
+        : data,
+
     status: 200,
     statusText: "OK",
     headers: new AxiosHeaders(),
@@ -107,7 +114,7 @@ describe("http client methods", () => {
       password: "unit-test-password",
     });
 
-    const config = adapter.mock.calls[0][0];
+    const config = adapter.mock.lastCall![0];
 
     expect(config.method).toBe("post");
 
@@ -124,7 +131,13 @@ describe("http client methods", () => {
       fullName: "Test User",
     });
 
-    expect(adapter.mock.calls[0][0].method).toBe("put");
+    expect(adapter).toHaveBeenCalledTimes(2);
+
+    expect(adapter.mock.calls[0][0].url).toBe("/auth/csrf");
+
+    expect(adapter.mock.lastCall![0].method).toBe("put");
+
+    expect(adapter.mock.lastCall![0].url).toBe("/users/profile");
   });
 
   it("should execute patch request", async () => {
@@ -134,7 +147,13 @@ describe("http client methods", () => {
       fullName: "Updated User",
     });
 
-    expect(adapter.mock.calls[0][0].method).toBe("patch");
+    expect(adapter).toHaveBeenCalledTimes(2);
+
+    expect(adapter.mock.calls[0][0].url).toBe("/auth/csrf");
+
+    expect(adapter.mock.lastCall![0].method).toBe("patch");
+
+    expect(adapter.mock.lastCall![0].url).toBe("/users/profile");
   });
 
   it("should execute delete request", async () => {
@@ -142,7 +161,13 @@ describe("http client methods", () => {
 
     await client.delete("/auth/sessions/test-id");
 
-    expect(adapter.mock.calls[0][0].method).toBe("delete");
+    expect(adapter).toHaveBeenCalledTimes(2);
+
+    expect(adapter.mock.calls[0][0].url).toBe("/auth/csrf");
+
+    expect(adapter.mock.lastCall![0].method).toBe("delete");
+
+    expect(adapter.mock.lastCall![0].url).toBe("/auth/sessions/test-id");
   });
 
   it("should forward query parameters", async () => {

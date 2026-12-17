@@ -16,6 +16,14 @@ import { normalizeHttpError } from "./http-error";
 
 import { validateApiEndpoint, validateApiBaseUrl } from "./http-security";
 
+import {
+  CSRF_ENDPOINT,
+  createCsrfTokenManager,
+  requiresCsrfToken,
+  shouldInvalidateCsrfToken,
+  isInvalidCsrfError,
+} from "./csrf";
+
 interface HttpClientOptions {
   baseUrl: string;
   timeout: number;
@@ -39,24 +47,11 @@ export function createHttpClient(options: HttpClientOptions) {
     ...(options.adapter ? { adapter: options.adapter } : {}),
   });
 
-  async function request<TResponse, TBody = unknown>(
-    config: HttpRequestConfig<TBody>,
+  async function executeRequest<TResponse>(
+    config: AxiosRequestConfig,
   ): Promise<ApiResponse<TResponse>> {
     try {
-      const url = validateApiEndpoint(config.url);
-
-      const requestConfig: AxiosRequestConfig<TBody> = {
-        method: config.method,
-        url,
-
-        ...(config.data !== undefined ? { data: config.data } : {}),
-
-        ...(config.params !== undefined ? { params: config.params } : {}),
-
-        ...(config.signal !== undefined ? { signal: config.signal } : {}),
-      };
-
-      const response = await instance.request<unknown>(requestConfig);
+      const response = await instance.request<unknown>(config);
 
       const responseData: unknown = response.data;
 
@@ -82,6 +77,76 @@ export function createHttpClient(options: HttpClientOptions) {
       }
 
       return responseData as ApiResponse<TResponse>;
+    } catch (error: unknown) {
+      throw normalizeHttpError(error);
+    }
+  }
+
+  const csrfManager = createCsrfTokenManager(async () => {
+    const response = await executeRequest<unknown>({
+      method: "GET",
+      url: CSRF_ENDPOINT,
+    });
+
+    return response.data;
+  });
+
+  async function request<TResponse, TBody = unknown>(
+    config: HttpRequestConfig<TBody>,
+  ): Promise<ApiResponse<TResponse>> {
+    try {
+      const url = validateApiEndpoint(config.url);
+
+      if (config.signal?.aborted) {
+        throw new ApiError({
+          kind: "cancelled",
+          code: "REQUEST_CANCELLED",
+          message: "Request cancelled",
+        });
+      }
+
+      const requestConfig: AxiosRequestConfig<TBody> = {
+        method: config.method,
+        url,
+
+        ...(config.data !== undefined ? { data: config.data } : {}),
+
+        ...(config.params !== undefined ? { params: config.params } : {}),
+
+        ...(config.signal !== undefined ? { signal: config.signal } : {}),
+      };
+
+      const csrfRequired = requiresCsrfToken(config.method);
+
+      if (csrfRequired) {
+        const csrfToken = await csrfManager.getToken();
+
+        if (config.signal?.aborted) {
+          throw new ApiError({
+            kind: "cancelled",
+            code: "REQUEST_CANCELLED",
+            message: "Request cancelled",
+          });
+        }
+
+        requestConfig.headers = {
+          [csrfToken.headerName]: csrfToken.token,
+        };
+      }
+
+      try {
+        return await executeRequest<TResponse>(requestConfig);
+      } catch (error: unknown) {
+        if (isInvalidCsrfError(error)) {
+          csrfManager.invalidate();
+        }
+
+        throw error;
+      } finally {
+        if (csrfRequired && shouldInvalidateCsrfToken(url)) {
+          csrfManager.invalidate();
+        }
+      }
     } catch (error: unknown) {
       throw normalizeHttpError(error);
     }
@@ -155,6 +220,7 @@ export function createHttpClient(options: HttpClientOptions) {
     put,
     patch,
     delete: remove,
+    invalidateCsrfToken: csrfManager.invalidate,
   });
 }
 
