@@ -9,6 +9,7 @@ import {
   selectAuthUser,
   selectIsAuthenticated,
   selectIsBootstrapping,
+  selectIsRefreshing,
 } from "../stores/auth.selectors";
 
 export function useAuthState() {
@@ -41,4 +42,8 @@ export function useIsAuthenticated() {
 
 export function useIsBootstrapping() {
   return selectIsBootstrapping(useAuthState());
+}
+
+export function useIsRefreshing() {
+  return selectIsRefreshing(useAuthState());
 }

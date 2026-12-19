@@ -26,8 +26,7 @@ import {
 
 import { authStore } from "../stores/auth.store";
 
-import { useAuthSession } from "../hooks/useAuthState";
-
+import { useAuthSession, useIsRefreshing } from "../hooks/useAuthState";
 import { useLogout } from "../hooks/useLogout";
 
 import { getLoginError, type LoginError } from "../utils/login-error";
@@ -51,6 +50,9 @@ export function LoginPage() {
   const [retryAt, setRetryAt] = useState(0);
 
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+
+  const isRefreshing = useIsRefreshing();
 
   const form = useForm<LoginFormInput, unknown, LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -190,10 +192,10 @@ export function LoginPage() {
             type="button"
             variant="outline"
             className="h-12 w-full gap-2"
-            disabled={isLoggingOut || submitting}
+            disabled={submitting || isLoggingOut || isRefreshing}
             onClick={() => void logout()}
           >
-            {isLoggingOut ? (
+            {isLoggingOut || isRefreshing ? (
               <LoaderCircle
                 className="size-4 animate-spin"
                 aria-hidden="true"
@@ -202,7 +204,11 @@ export function LoginPage() {
               <LogOut className="size-4" aria-hidden="true" />
             )}
 
-            {isLoggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
+            {isLoggingOut
+              ? "Đang đăng xuất..."
+              : isRefreshing
+                ? "Đang làm mới phiên..."
+                : "Đăng xuất"}
           </Button>
         </div>
       </AuthLayout>

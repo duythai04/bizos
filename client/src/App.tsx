@@ -8,6 +8,10 @@ import { router } from "@/routes/router";
 
 import { bootstrapAuth } from "@/features/core/auth/services/auth-bootstrap.service";
 
+import { authRefreshScheduler } from "@/features/core/auth/services/auth-refresh-scheduler";
+
+import { hasCrossTabAuthLock } from "@/features/core/auth/services/auth-mutation-lock";
+
 import { useAuthStatus } from "@/features/core/auth/hooks/useAuthState";
 
 function App() {
@@ -15,9 +19,18 @@ function App() {
 
   useEffect(() => {
     void bootstrapAuth();
+
+    if (!hasCrossTabAuthLock()) {
+      return undefined;
+    }
+
+    return authRefreshScheduler.start();
   }, []);
 
-  if (authStatus === "idle" || authStatus === "bootstrapping") {
+  if (
+    authStatus === "idle" ||
+    authStatus === "bootstrapping"
+  ) {
     return (
       <div
         role="status"
@@ -31,7 +44,9 @@ function App() {
           aria-hidden="true"
         />
 
-        <p className="text-sm text-muted-foreground">Đang khởi tạo BizOS...</p>
+        <p className="text-sm text-muted-foreground">
+          Đang khởi tạo BizOS...
+        </p>
       </div>
     );
   }
@@ -45,8 +60,8 @@ function App() {
             bg-amber-50 px-4 py-3 text-center
             text-sm text-amber-900"
         >
-          Không thể khôi phục phiên đăng nhập. Vui lòng kiểm tra kết nối hoặc
-          tải lại trang.
+          Không thể khôi phục phiên đăng nhập.
+          Vui lòng kiểm tra kết nối hoặc tải lại trang.
         </div>
       )}
 

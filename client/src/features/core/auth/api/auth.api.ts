@@ -8,6 +8,8 @@ import { AUTH_ENDPOINTS } from "./auth.endpoints";
 
 import { ApiError } from "@/lib/http/api-error";
 
+import { withAuthMutationLock } from "../services/auth-mutation-lock";
+
 import {
   parseAuthResponse,
   parseCsrfResponse,
@@ -258,4 +260,67 @@ export function createAuthApi(client: AuthHttpClient) {
   });
 }
 
-export const authApi = createAuthApi(httpClient);
+const baseAuthApi = createAuthApi(httpClient);
+
+function runAuthMutation<T>(
+  operation: () => Promise<T>,
+  options: AuthRequestOptions = {},
+): Promise<T> {
+  return withAuthMutationLock(() => {
+    httpClient.invalidateCsrfToken();
+
+    return operation();
+  }, options.signal);
+}
+
+export const authApi = Object.freeze({
+  ...baseAuthApi,
+
+  register: (data: RegisterRequest, options: AuthRequestOptions = {}) =>
+    runAuthMutation(() => baseAuthApi.register(data, options), options),
+
+  verifyEmail: (data: VerifyEmailRequest, options: AuthRequestOptions = {}) =>
+    runAuthMutation(() => baseAuthApi.verifyEmail(data, options), options),
+
+  resendVerification: (
+    data: ResendVerificationRequest,
+    options: AuthRequestOptions = {},
+  ) =>
+    runAuthMutation(
+      () => baseAuthApi.resendVerification(data, options),
+      options,
+    ),
+
+  login: (data: LoginRequest, options: AuthRequestOptions = {}) =>
+    runAuthMutation(() => baseAuthApi.login(data, options), options),
+
+  refresh: (options: AuthRequestOptions = {}) =>
+    runAuthMutation(() => baseAuthApi.refresh(options), options),
+
+  forgotPassword: (
+    data: ForgotPasswordRequest,
+    options: AuthRequestOptions = {},
+  ) =>
+    runAuthMutation(() => baseAuthApi.forgotPassword(data, options), options),
+
+  resetPassword: (
+    data: ResetPasswordRequest,
+    options: AuthRequestOptions = {},
+  ) => runAuthMutation(() => baseAuthApi.resetPassword(data, options), options),
+
+  logout: (accessToken: string, options: AuthRequestOptions = {}) =>
+    runAuthMutation(() => baseAuthApi.logout(accessToken, options), options),
+
+  logoutAll: (accessToken: string, options: AuthRequestOptions = {}) =>
+    runAuthMutation(() => baseAuthApi.logoutAll(accessToken, options), options),
+
+  revokeSession: (
+    publicId: string,
+    accessToken: string,
+    options: AuthRequestOptions = {},
+  ) =>
+    runAuthMutation(
+      () => baseAuthApi.revokeSession(publicId, accessToken, options),
+      options,
+    ),
+});

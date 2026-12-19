@@ -4,6 +4,8 @@ import { authApi } from "../api/auth.api";
 
 import { authStore } from "../stores/auth.store";
 
+import type { AuthLoggingOutState } from "../types/auth-state.types";
+
 import { getLogoutError } from "../utils/logout-error";
 
 export type LogoutOutcome =
@@ -14,8 +16,13 @@ export type LogoutOutcome =
   | "no-session"
   | "session-changed";
 
+interface PendingLogout {
+  controller: AbortController;
+  attempt: AuthLoggingOutState;
+}
+
 export function useLogout() {
-  const pendingRequest = useRef<AbortController | null>(null);
+  const pendingRequest = useRef<PendingLogout | null>(null);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -23,7 +30,13 @@ export function useLogout() {
 
   useEffect(() => {
     return () => {
-      pendingRequest.current?.abort();
+      const pending = pendingRequest.current;
+
+      if (pending) {
+        pending.controller.abort();
+
+        authStore.failLogout(pending.attempt);
+      }
     };
   }, []);
 
@@ -36,21 +49,39 @@ export function useLogout() {
       return "busy";
     }
 
-    const session = authStore.getSession();
+    const status = authStore.getState().status;
+
+    if (status === "refreshing" || status === "logging-out") {
+      setErrorMessage("Đang xử lý phiên đăng nhập. Vui lòng thử lại sau.");
+
+      return "busy";
+    }
 
     const accessToken = authStore.getAccessToken();
 
-    if (!session || !accessToken) {
+    if (!accessToken) {
       setErrorMessage("Không có phiên đăng nhập hợp lệ để đăng xuất.");
 
       return "no-session";
     }
 
+    const attempt = authStore.beginLogout();
+
+    if (!attempt) {
+      return "busy";
+    }
+
     const controller = new AbortController();
 
-    pendingRequest.current = controller;
+    const pending: PendingLogout = {
+      controller,
+      attempt,
+    };
+
+    pendingRequest.current = pending;
 
     setIsLoggingOut(true);
+
     setErrorMessage(null);
 
     try {
@@ -59,30 +90,30 @@ export function useLogout() {
       });
 
       if (controller.signal.aborted) {
+        authStore.failLogout(attempt);
+
         return "cancelled";
       }
 
-      const latestSession = authStore.getSession();
+      const completed = authStore.completeLogout(attempt);
 
-      if (latestSession && latestSession !== session) {
-        return "session-changed";
-      }
-
-      if (latestSession === session) {
-        authStore.clearSession("logout");
-      }
-
-      return "success";
+      return completed ? "success" : "session-changed";
     } catch (error) {
+      const updated = authStore.failLogout(attempt);
+
       if (controller.signal.aborted) {
         return "cancelled";
+      }
+
+      if (!updated) {
+        return "session-changed";
       }
 
       setErrorMessage(getLogoutError(error));
 
       return "failed";
     } finally {
-      if (pendingRequest.current === controller) {
+      if (pendingRequest.current === pending) {
         pendingRequest.current = null;
 
         if (!controller.signal.aborted) {

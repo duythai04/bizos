@@ -31,3 +31,7 @@ export function selectIsAuthenticated(state: AuthState): boolean {
 export function selectIsBootstrapping(state: AuthState): boolean {
   return state.status === "idle" || state.status === "bootstrapping";
 }
+
+export function selectIsRefreshing(state: AuthState): boolean {
+  return state.status === "refreshing";
+}

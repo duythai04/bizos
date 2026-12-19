@@ -3,8 +3,12 @@ import type {
   AuthBootstrapFailure,
   AuthBootstrapState,
   AuthLoginResponse,
+  AuthRefreshedTokens,
+  AuthRefreshFailure,
+  AuthRefreshingState,
   AuthSession,
   AuthState,
+  AuthLoggingOutState,
 } from "../types/auth-state.types";
 
 const MAX_TIMER_DELAY = 2_147_483_647;
@@ -82,13 +86,20 @@ export function createAuthStore() {
   function scheduleExpiration(session: AuthSession): void {
     const remainingMs = Math.max(0, session.accessTokenExpiresAt - Date.now());
 
-    expirationTimer = setTimeout(
+    const timer = setTimeout(
       () => {
-        if (currentState.session !== session) {
+        if (expirationTimer !== timer) {
           return;
         }
 
         expirationTimer = undefined;
+
+        if (
+          currentState.status !== "authenticated" ||
+          currentState.session !== session
+        ) {
+          return;
+        }
 
         if (Date.now() < session.accessTokenExpiresAt) {
           scheduleExpiration(session);
@@ -100,6 +111,8 @@ export function createAuthStore() {
       },
       Math.min(remainingMs, MAX_TIMER_DELAY),
     );
+
+    expirationTimer = timer;
   }
 
   function setAuthenticated(response: AuthLoginResponse): void {
@@ -180,6 +193,76 @@ export function createAuthStore() {
     return true;
   }
 
+  function beginRefresh(): AuthRefreshingState | null {
+    if (currentState.status !== "authenticated") {
+      return null;
+    }
+
+    const attempt: AuthRefreshingState = {
+      status: "refreshing",
+      session: currentState.session,
+    };
+
+    stopExpirationTimer();
+
+    publish(attempt);
+
+    return attempt;
+  }
+
+  function completeRefresh(
+    attempt: AuthRefreshingState,
+    tokens: AuthRefreshedTokens,
+  ): boolean {
+    if (currentState !== attempt) {
+      return false;
+    }
+
+    setAuthenticated({
+      ...attempt.session.response,
+
+      accessToken: tokens.accessToken,
+
+      tokenType: tokens.tokenType,
+
+      expiresIn: tokens.expiresIn,
+    });
+
+    return true;
+  }
+
+  function failRefresh(
+    attempt: AuthRefreshingState,
+    failure: AuthRefreshFailure,
+  ): boolean {
+    if (currentState !== attempt) {
+      return false;
+    }
+
+    if (failure === "invalid-session") {
+      clearSession("no-session");
+
+      return true;
+    }
+
+    const session = attempt.session;
+
+    if (Date.now() >= session.accessTokenExpiresAt) {
+      clearSession("expired");
+
+      return true;
+    }
+
+    scheduleExpiration(session);
+
+    publish({
+      status: "authenticated",
+      session,
+    });
+
+    return true;
+  }
+
   return {
     getState,
     getInitialState,
@@ -191,7 +274,63 @@ export function createAuthStore() {
     beginBootstrap,
     completeBootstrap,
     failBootstrap,
+    beginRefresh,
+    completeRefresh,
+    failRefresh,
+    beginLogout,
+    completeLogout,
+    failLogout,
   };
+
+  function beginLogout(): AuthLoggingOutState | null {
+    if (currentState.status !== "authenticated" || !getAccessToken()) {
+      return null;
+    }
+
+    const attempt: AuthLoggingOutState = {
+      status: "logging-out",
+      session: currentState.session,
+    };
+
+    stopExpirationTimer();
+
+    publish(attempt);
+
+    return attempt;
+  }
+
+  function completeLogout(attempt: AuthLoggingOutState): boolean {
+    if (currentState !== attempt) {
+      return false;
+    }
+
+    clearSession("logout");
+
+    return true;
+  }
+
+  function failLogout(attempt: AuthLoggingOutState): boolean {
+    if (currentState !== attempt) {
+      return false;
+    }
+
+    const session = attempt.session;
+
+    if (Date.now() >= session.accessTokenExpiresAt) {
+      clearSession("expired");
+
+      return true;
+    }
+
+    scheduleExpiration(session);
+
+    publish({
+      status: "authenticated",
+      session,
+    });
+
+    return true;
+  }
 }
 
 export const authStore = createAuthStore();

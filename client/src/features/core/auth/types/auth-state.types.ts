@@ -2,6 +2,13 @@ import type { authApi } from "../api/auth.api";
 
 export type AuthLoginResponse = Awaited<ReturnType<typeof authApi.login>>;
 
+export type AuthRefreshResponse = Awaited<ReturnType<typeof authApi.refresh>>;
+
+export type AuthRefreshedTokens = Pick<
+  AuthRefreshResponse,
+  "accessToken" | "tokenType" | "expiresIn"
+>;
+
 export type AuthUser = AuthLoginResponse["user"];
 
 export type AuthSessionInfo = AuthLoginResponse["session"];
@@ -10,6 +17,11 @@ export interface AuthSession {
   readonly response: AuthLoginResponse;
 
   readonly accessTokenExpiresAt: number;
+}
+
+export interface AuthLoggingOutState {
+  readonly status: "logging-out";
+  readonly session: AuthSession;
 }
 
 export type AuthAnonymousReason =
@@ -34,6 +46,11 @@ export interface AuthAuthenticatedState {
   readonly session: AuthSession;
 }
 
+export interface AuthRefreshingState {
+  readonly status: "refreshing";
+  readonly session: AuthSession;
+}
+
 export interface AuthAnonymousState {
   readonly status: "anonymous";
   readonly session: null;
@@ -49,9 +66,13 @@ export type AuthState =
   | AuthIdleState
   | AuthBootstrapState
   | AuthAuthenticatedState
+  | AuthRefreshingState
+  | AuthLoggingOutState
   | AuthAnonymousState
   | AuthUnavailableState;
 
 export type AuthStatus = AuthState["status"];
 
 export type AuthBootstrapFailure = "anonymous" | "unavailable";
+
+export type AuthRefreshFailure = "invalid-session" | "temporary";
