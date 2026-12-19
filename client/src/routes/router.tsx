@@ -41,6 +41,11 @@ const LazyForgotPasswordPage = lazy(() =>
   })),
 );
 
+const LazyResetPasswordPage = lazy(() =>
+  import("@/features/core/auth/pages/ResetPasswordPage").then((module) => ({
+    default: module.ResetPasswordPage,
+  })),
+);
 function AuthPageLoading() {
   return (
     <div
@@ -122,6 +127,15 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<AuthPageLoading />}>
                 <LazyForgotPasswordPage />
+              </Suspense>
+            ),
+          },
+
+          {
+            path: "reset-password",
+            element: (
+              <Suspense fallback={<AuthPageLoading />}>
+                <LazyResetPasswordPage />
               </Suspense>
             ),
           },
