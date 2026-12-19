@@ -25,15 +25,23 @@ import {
 } from "../schemas";
 
 import {
-  clearLoginSession,
   setLoginSession,
   useLoginSession,
 } from "../state/login-session.memory";
+
+import { useLogout } from "../hooks/useLogout";
 
 import { getLoginError, type LoginError } from "../utils/login-error";
 
 export function LoginPage() {
   const session = useLoginSession();
+
+  const {
+    logout,
+    isLoggingOut,
+    errorMessage: logoutError,
+    clearError: clearLogoutError,
+  } = useLogout();
 
   const pendingRequest = useRef<AbortController | null>(null);
 
@@ -89,7 +97,7 @@ export function LoginPage() {
   }, [retryAt]);
 
   async function onSubmit(values: LoginFormValues) {
-    if (pendingRequest.current || Date.now() < retryAt) {
+    if (pendingRequest.current || isLoggingOut || Date.now() < retryAt) {
       return;
     }
 
@@ -99,6 +107,7 @@ export function LoginPage() {
 
     setSubmitting(true);
     setFailure(null);
+    clearLogoutError();
 
     try {
       const response = await authApi.login(values, {
@@ -140,45 +149,6 @@ export function LoginPage() {
     }
   }
 
-  async function onLogout() {
-    if (!session || pendingRequest.current) {
-      return;
-    }
-
-    const controller = new AbortController();
-
-    pendingRequest.current = controller;
-
-    setSubmitting(true);
-    setFailure(null);
-
-    try {
-      await authApi.logout(session.response.accessToken, {
-        signal: controller.signal,
-      });
-
-      if (!controller.signal.aborted) {
-        clearLoginSession();
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        setFailure({
-          message: "Không thể đăng xuất. Vui lòng thử lại.",
-          emailUnverified: false,
-          retryAfterSeconds: 0,
-        });
-      }
-    } finally {
-      if (pendingRequest.current === controller) {
-        pendingRequest.current = null;
-
-        if (!controller.signal.aborted) {
-          setSubmitting(false);
-        }
-      }
-    }
-  }
-
   if (session) {
     return (
       <AuthLayout
@@ -199,18 +169,21 @@ export function LoginPage() {
               Xin chào, {session.response.user.fullName}
             </h2>
 
-            <p className="break-all text-sm text-muted-foreground">
+            <p
+              className="break-all text-sm
+                text-muted-foreground"
+            >
               {session.response.user.email}
             </p>
           </div>
 
-          {failure && (
+          {logoutError && (
             <div
               role="alert"
               className="rounded-lg border border-red-200
                 bg-red-50 p-4 text-sm text-red-800"
             >
-              {failure.message}
+              {logoutError}
             </div>
           )}
 
@@ -218,10 +191,10 @@ export function LoginPage() {
             type="button"
             variant="outline"
             className="h-12 w-full gap-2"
-            disabled={submitting}
-            onClick={() => void onLogout()}
+            disabled={isLoggingOut || submitting}
+            onClick={() => void logout()}
           >
-            {submitting ? (
+            {isLoggingOut ? (
               <LoaderCircle
                 className="size-4 animate-spin"
                 aria-hidden="true"
@@ -230,7 +203,7 @@ export function LoginPage() {
               <LogOut className="size-4" aria-hidden="true" />
             )}
 
-            {submitting ? "Đang đăng xuất..." : "Đăng xuất"}
+            {isLoggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
           </Button>
         </div>
       </AuthLayout>
@@ -246,7 +219,7 @@ export function LoginPage() {
         noValidate
         onSubmit={handleSubmit(onSubmit)}
         className="space-y-5"
-        aria-busy={submitting}
+        aria-busy={submitting || isLoggingOut}
       >
         {failure && (
           <div
@@ -268,6 +241,16 @@ export function LoginPage() {
           </div>
         )}
 
+        {!failure && logoutError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200
+              bg-red-50 p-4 text-sm text-red-800"
+          >
+            {logoutError}
+          </div>
+        )}
+
         <div className="space-y-2">
           <label htmlFor="login-email" className="text-sm font-medium">
             Địa chỉ email
@@ -283,7 +266,7 @@ export function LoginPage() {
             autoComplete="username"
             placeholder="you@example.com"
             maxLength={254}
-            readOnly={submitting}
+            readOnly={submitting || isLoggingOut}
             aria-required="true"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -313,7 +296,7 @@ export function LoginPage() {
             <Link
               to={paths.auth.forgotPassword}
               className="text-sm font-medium
-      text-primary hover:underline"
+                text-primary hover:underline"
             >
               Quên mật khẩu?
             </Link>
@@ -324,7 +307,7 @@ export function LoginPage() {
             id="login-password"
             autoComplete="current-password"
             placeholder="Nhập mật khẩu"
-            readOnly={submitting}
+            readOnly={submitting || isLoggingOut}
             aria-required="true"
             aria-invalid={Boolean(errors.password)}
             aria-describedby={
@@ -346,16 +329,17 @@ export function LoginPage() {
 
         <Button
           type="submit"
-          disabled={submitting || remainingSeconds > 0}
+          disabled={submitting || isLoggingOut || remainingSeconds > 0}
           className="h-12 w-full gap-2"
         >
-          {submitting ? (
+          {submitting || isLoggingOut ? (
             <>
               <LoaderCircle
                 className="size-4 animate-spin"
                 aria-hidden="true"
               />
-              Đang đăng nhập...
+
+              {isLoggingOut ? "Đang đăng xuất..." : "Đang đăng nhập..."}
             </>
           ) : remainingSeconds > 0 ? (
             `Thử lại sau ${remainingSeconds}s`

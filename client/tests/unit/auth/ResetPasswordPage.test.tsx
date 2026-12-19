@@ -20,7 +20,7 @@ const apiMock = vi.hoisted(() => ({
   resetPassword: vi.fn(),
 }));
 
-vi.mock("../../../../src/features/core/auth/api/auth.api", () => ({
+vi.mock("../../../src/features/core/auth/api/auth.api", () => ({
   authApi: apiMock,
 }));
 
