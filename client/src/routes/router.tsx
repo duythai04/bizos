@@ -35,6 +35,12 @@ const LazyResendVerificationPage = lazy(() =>
   ),
 );
 
+const LazyForgotPasswordPage = lazy(() =>
+  import("@/features/core/auth/pages/ForgotPasswordPage").then((module) => ({
+    default: module.ForgotPasswordPage,
+  })),
+);
+
 function AuthPageLoading() {
   return (
     <div
@@ -108,6 +114,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<AuthPageLoading />}>
                 <LazyResendVerificationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "forgot-password",
+            element: (
+              <Suspense fallback={<AuthPageLoading />}>
+                <LazyForgotPasswordPage />
               </Suspense>
             ),
           },

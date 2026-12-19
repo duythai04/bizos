@@ -302,12 +302,22 @@ export function LoginPage() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="login-password" className="text-sm font-medium">
-            Mật khẩu
-            <span className="ml-1 text-destructive" aria-hidden="true">
-              *
-            </span>
-          </label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="text-sm font-medium">
+              Mật khẩu
+              <span className="ml-1 text-destructive" aria-hidden="true">
+                *
+              </span>
+            </label>
+
+            <Link
+              to={paths.auth.forgotPassword}
+              className="text-sm font-medium
+      text-primary hover:underline"
+            >
+              Quên mật khẩu?
+            </Link>
+          </div>
 
           <PasswordInput
             {...register("password")}
