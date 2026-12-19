@@ -1,92 +1,382 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+
 import { Link } from "react-router-dom";
-import { ArrowRight, Info } from "lucide-react";
+
+import { ArrowRight, CheckCircle2, LoaderCircle, LogOut } from "lucide-react";
+
+import { useForm } from "react-hook-form";
+
+import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
+import { paths } from "@/routes/paths";
 
 import { AuthLayout } from "../layouts/AuthLayout";
 import { PasswordInput } from "../components/PasswordInput";
 
-import { paths } from "@/routes/paths";
+import { authApi } from "../api/auth.api";
+
+import {
+  loginSchema,
+  type LoginFormInput,
+  type LoginFormValues,
+} from "../schemas";
+
+import {
+  clearLoginSession,
+  setLoginSession,
+  useLoginSession,
+} from "../state/login-session.memory";
+
+import { getLoginError, type LoginError } from "../utils/login-error";
 
 export function LoginPage() {
-  const [message, setMessage] = useState("");
+  const session = useLoginSession();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const pendingRequest = useRef<AbortController | null>(null);
 
-    setMessage(
-      "Giao diện đã sẵn sàng. Chức năng đăng nhập sẽ được kết nối với hệ thống xác thực BizOS.",
+  const [submitting, setSubmitting] = useState(false);
+
+  const [failure, setFailure] = useState<LoginError | null>(null);
+
+  const [retryAt, setRetryAt] = useState(0);
+
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  const form = useForm<LoginFormInput, unknown, LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+
+    mode: "onSubmit",
+  });
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = form;
+
+  useEffect(() => {
+    return () => {
+      pendingRequest.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (retryAt <= 0) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+
+      setRemainingSeconds(remaining);
+
+      if (remaining === 0) {
+        clearInterval(timer);
+      }
+    }, 1000);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [retryAt]);
+
+  async function onSubmit(values: LoginFormValues) {
+    if (pendingRequest.current || Date.now() < retryAt) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    pendingRequest.current = controller;
+
+    setSubmitting(true);
+    setFailure(null);
+
+    try {
+      const response = await authApi.login(values, {
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      setLoginSession(response);
+
+      form.reset();
+
+      setRetryAt(0);
+      setRemainingSeconds(0);
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      const loginError = getLoginError(error);
+
+      setFailure(loginError);
+
+      if (loginError.retryAfterSeconds > 0) {
+        setRemainingSeconds(loginError.retryAfterSeconds);
+
+        setRetryAt(Date.now() + loginError.retryAfterSeconds * 1000);
+      }
+    } finally {
+      if (pendingRequest.current === controller) {
+        pendingRequest.current = null;
+
+        if (!controller.signal.aborted) {
+          setSubmitting(false);
+        }
+      }
+    }
+  }
+
+  async function onLogout() {
+    if (!session || pendingRequest.current) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    pendingRequest.current = controller;
+
+    setSubmitting(true);
+    setFailure(null);
+
+    try {
+      await authApi.logout(session.response.accessToken, {
+        signal: controller.signal,
+      });
+
+      if (!controller.signal.aborted) {
+        clearLoginSession();
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setFailure({
+          message: "Không thể đăng xuất. Vui lòng thử lại.",
+          emailUnverified: false,
+          retryAfterSeconds: 0,
+        });
+      }
+    } finally {
+      if (pendingRequest.current === controller) {
+        pendingRequest.current = null;
+
+        if (!controller.signal.aborted) {
+          setSubmitting(false);
+        }
+      }
+    }
+  }
+
+  if (session) {
+    return (
+      <AuthLayout
+        title="Đăng nhập thành công"
+        description="Chào mừng bạn trở lại BizOS."
+      >
+        <div className="space-y-6">
+          <div
+            className="flex size-16 items-center
+              justify-center rounded-2xl
+              bg-emerald-100 text-emerald-700"
+          >
+            <CheckCircle2 className="size-8" aria-hidden="true" />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-xl font-semibold">
+              Xin chào, {session.response.user.fullName}
+            </h2>
+
+            <p className="break-all text-sm text-muted-foreground">
+              {session.response.user.email}
+            </p>
+          </div>
+
+          {failure && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200
+                bg-red-50 p-4 text-sm text-red-800"
+            >
+              {failure.message}
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            className="h-12 w-full gap-2"
+            disabled={submitting}
+            onClick={() => void onLogout()}
+          >
+            {submitting ? (
+              <LoaderCircle
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <LogOut className="size-4" aria-hidden="true" />
+            )}
+
+            {submitting ? "Đang đăng xuất..." : "Đăng xuất"}
+          </Button>
+        </div>
+      </AuthLayout>
     );
   }
 
   return (
     <AuthLayout
-      title="Chào mừng trở lại!"
-      description="Đăng nhập vào tài khoản BizOS để tiếp tục quản lý doanh nghiệp của bạn."
+      title="Đăng nhập"
+      description="Đăng nhập để tiếp tục sử dụng BizOS."
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="space-y-2">
-          <Label htmlFor="email">Địa chỉ email</Label>
-
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="name@example.com"
-            maxLength={254}
-            required
-            className="h-12"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="password">Mật khẩu</Label>
-
-          <PasswordInput
-            id="password"
-            name="password"
-            autoComplete="current-password"
-            placeholder="Nhập mật khẩu của bạn"
-            required
-          />
-
-          <p className="text-right text-xs text-muted-foreground">
-            Chức năng quên mật khẩu đang được tích hợp
-          </p>
-        </div>
-
-        {message && (
+      <form
+        noValidate
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-5"
+        aria-busy={submitting}
+      >
+        {failure && (
           <div
-            role="status"
-            className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700"
+            role="alert"
+            className="space-y-3 rounded-xl border
+              border-red-200 bg-red-50 p-4
+              text-sm text-red-800"
           >
-            <Info className="mt-0.5 size-4 shrink-0" />
-            <p>{message}</p>
+            <p>{failure.message}</p>
+
+            {failure.emailUnverified && (
+              <Link
+                to={paths.auth.resendVerification}
+                className="font-semibold underline"
+              >
+                Gửi lại email xác thực
+              </Link>
+            )}
           </div>
         )}
 
+        <div className="space-y-2">
+          <label htmlFor="login-email" className="text-sm font-medium">
+            Địa chỉ email
+            <span className="ml-1 text-destructive" aria-hidden="true">
+              *
+            </span>
+          </label>
+
+          <Input
+            {...register("email")}
+            id="login-email"
+            type="email"
+            autoComplete="username"
+            placeholder="you@example.com"
+            maxLength={254}
+            readOnly={submitting}
+            aria-required="true"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
+            className="h-12"
+          />
+
+          {errors.email?.message && (
+            <p
+              id="login-email-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {errors.email.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="login-password" className="text-sm font-medium">
+            Mật khẩu
+            <span className="ml-1 text-destructive" aria-hidden="true">
+              *
+            </span>
+          </label>
+
+          <PasswordInput
+            {...register("password")}
+            id="login-password"
+            autoComplete="current-password"
+            placeholder="Nhập mật khẩu"
+            readOnly={submitting}
+            aria-required="true"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={
+              errors.password ? "login-password-error" : undefined
+            }
+            className="h-12"
+          />
+
+          {errors.password?.message && (
+            <p
+              id="login-password-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {errors.password.message}
+            </p>
+          )}
+        </div>
+
         <Button
           type="submit"
-          className="h-12 w-full gap-2 text-base font-semibold"
+          disabled={submitting || remainingSeconds > 0}
+          className="h-12 w-full gap-2"
         >
-          Đăng nhập
-          <ArrowRight className="size-4" />
+          {submitting ? (
+            <>
+              <LoaderCircle
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
+              Đang đăng nhập...
+            </>
+          ) : remainingSeconds > 0 ? (
+            `Thử lại sau ${remainingSeconds}s`
+          ) : (
+            <>
+              Đăng nhập
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </>
+          )}
         </Button>
-      </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Bạn chưa có tài khoản?{" "}
-        <Link
-          to={paths.auth.register}
-          className="font-semibold text-brand hover:underline"
-        >
-          Đăng ký ngay
-        </Link>
-      </p>
+        <div className="space-y-3 text-center">
+          <p className="text-sm text-muted-foreground">
+            Chưa có tài khoản?{" "}
+            <Link
+              to={paths.auth.register}
+              className="font-semibold text-primary hover:underline"
+            >
+              Đăng ký ngay
+            </Link>
+          </p>
+
+          <Link
+            to={paths.auth.resendVerification}
+            className="inline-flex text-sm
+              font-medium text-primary hover:underline"
+          >
+            Gửi lại email xác thực
+          </Link>
+        </div>
+      </form>
     </AuthLayout>
   );
 }

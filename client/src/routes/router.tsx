@@ -5,8 +5,7 @@ import { RootLayout } from "@/layouts/RootLayout";
 import { PublicLayout } from "@/layouts/PublicLayout";
 
 import { HomePage } from "@/features/platform/home";
-
-import { LoginPage } from "@/features/core/auth";
+import { LoginPage } from "@/features/core/auth/pages/LoginPage";
 
 import { ForbiddenPage, NotFoundPage } from "@/features/platform/error";
 
@@ -27,6 +26,26 @@ const LazyVerifyEmailPage = lazy(() =>
     default: module.VerifyEmailPage,
   })),
 );
+
+const LazyResendVerificationPage = lazy(() =>
+  import("@/features/core/auth/pages/ResendVerificationPage").then(
+    (module) => ({
+      default: module.ResendVerificationPage,
+    }),
+  ),
+);
+
+function AuthPageLoading() {
+  return (
+    <div
+      role="status"
+      className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground"
+    >
+      Đang tải trang...
+    </div>
+  );
+}
+
 export const router = createBrowserRouter([
   {
     path: paths.home,
@@ -71,43 +90,28 @@ export const router = createBrowserRouter([
           {
             path: "register",
             element: (
-              <Suspense
-                fallback={
-                  <div
-                    role="status"
-                    className="flex min-h-dvh items-center
-            justify-center text-sm
-            text-muted-foreground"
-                  >
-                    Đang tải trang đăng ký...
-                  </div>
-                }
-              >
+              <Suspense fallback={<AuthPageLoading />}>
                 <LazyRegisterPage />
               </Suspense>
             ),
           },
+          {
+            path: "verify-email",
+            element: (
+              <Suspense fallback={<AuthPageLoading />}>
+                <LazyVerifyEmailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "resend-verification",
+            element: (
+              <Suspense fallback={<AuthPageLoading />}>
+                <LazyResendVerificationPage />
+              </Suspense>
+            ),
+          },
         ],
-      },
-
-      {
-        path: "verify-email",
-        element: (
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="flex min-h-dvh items-center
-            justify-center text-sm
-            text-muted-foreground"
-              >
-                Đang tải trang xác thực...
-              </div>
-            }
-          >
-            <LazyVerifyEmailPage />
-          </Suspense>
-        ),
       },
 
       {
