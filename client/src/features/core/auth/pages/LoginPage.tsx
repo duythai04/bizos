@@ -24,17 +24,16 @@ import {
   type LoginFormValues,
 } from "../schemas";
 
-import {
-  setLoginSession,
-  useLoginSession,
-} from "../state/login-session.memory";
+import { authStore } from "../stores/auth.store";
+
+import { useAuthSession } from "../hooks/useAuthState";
 
 import { useLogout } from "../hooks/useLogout";
 
 import { getLoginError, type LoginError } from "../utils/login-error";
 
 export function LoginPage() {
-  const session = useLoginSession();
+  const session = useAuthSession();
 
   const {
     logout,
@@ -118,7 +117,7 @@ export function LoginPage() {
         return;
       }
 
-      setLoginSession(response);
+      authStore.setAuthenticated(response);
 
       form.reset();
 

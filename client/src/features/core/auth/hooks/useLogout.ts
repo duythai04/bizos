@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { authApi } from "../api/auth.api";
 
-import {
-  clearLoginSession,
-  getLoginSession,
-} from "../state/login-session.memory";
+import { authStore } from "../stores/auth.store";
 
 import { getLogoutError } from "../utils/logout-error";
 
@@ -39,9 +36,11 @@ export function useLogout() {
       return "busy";
     }
 
-    const session = getLoginSession();
+    const session = authStore.getSession();
 
-    if (!session || Date.now() >= session.accessTokenExpiresAt) {
+    const accessToken = authStore.getAccessToken();
+
+    if (!session || !accessToken) {
       setErrorMessage("Không có phiên đăng nhập hợp lệ để đăng xuất.");
 
       return "no-session";
@@ -55,7 +54,7 @@ export function useLogout() {
     setErrorMessage(null);
 
     try {
-      await authApi.logout(session.response.accessToken, {
+      await authApi.logout(accessToken, {
         signal: controller.signal,
       });
 
@@ -63,14 +62,14 @@ export function useLogout() {
         return "cancelled";
       }
 
-      const latestSession = getLoginSession();
+      const latestSession = authStore.getSession();
 
       if (latestSession && latestSession !== session) {
         return "session-changed";
       }
 
       if (latestSession === session) {
-        clearLoginSession();
+        authStore.clearSession("logout");
       }
 
       return "success";

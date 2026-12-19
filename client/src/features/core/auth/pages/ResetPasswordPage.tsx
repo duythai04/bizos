@@ -30,7 +30,7 @@ import { authApi } from "../api/auth.api";
 
 import { resetPasswordSchema } from "../schemas";
 
-import { clearLoginSession } from "../state/login-session.memory";
+import { authStore } from "../stores/auth.store";
 
 import { readResetPasswordToken } from "../utils/reset-password-token";
 
@@ -172,8 +172,7 @@ export function ResetPasswordPage() {
 
       setToken(null);
 
-      clearLoginSession();
-
+      authStore.clearSession("password-reset");
       setCompleted(true);
     } catch (error) {
       if (controller.signal.aborted) {
