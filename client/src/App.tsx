@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { LoaderCircle } from "lucide-react";
 
@@ -7,8 +7,6 @@ import { RouterProvider } from "react-router-dom";
 import { router } from "@/routes/router";
 
 import { httpClient } from "@/lib/http/http-client";
-
-import { authApi } from "@/features/core/auth/api/auth.api";
 
 import { authStore } from "@/features/core/auth/stores/auth.store";
 
@@ -20,10 +18,16 @@ import { authRecoveryService } from "@/features/core/auth/services/auth-recovery
 
 import { hasCrossTabAuthLock } from "@/features/core/auth/services/auth-mutation-lock";
 
-import { useAuthStatus } from "@/features/core/auth/hooks/useAuthState";
+import { authSyncService } from "@/features/core/auth/services/auth-sync.service";
 
 function App() {
-  const authStatus = useAuthStatus();
+  const authState = useSyncExternalStore(
+    authStore.subscribe,
+    authStore.getState,
+    authStore.getInitialState,
+  );
+
+  const authStatus = authState.status;
 
   useEffect(() => {
     if (!hasCrossTabAuthLock()) {
@@ -36,155 +40,41 @@ function App() {
       authRecoveryService.capture,
     );
 
+    const stopSync = authSyncService.start();
+
     void bootstrapAuth();
 
     const stopScheduler = authRefreshScheduler.start();
 
     return () => {
+      stopScheduler();
+
       removeRecovery();
 
-      stopScheduler();
+      stopSync();
     };
   }, []);
 
-  useEffect(() => {
-    if (!import.meta.env.DEV) {
-      return;
+  let syncNotice: string | null = null;
+
+  if (authState.status === "anonymous") {
+    switch (authState.reason) {
+      case "remote-logout":
+        syncNotice = "Bạn đã đăng xuất từ một tab khác.";
+        break;
+
+      case "remote-password-reset":
+        syncNotice = "Mật khẩu đã được đặt lại. Vui lòng đăng nhập lại.";
+        break;
+
+      case "remote-session-changed":
+        syncNotice =
+          "Phiên đăng nhập đã thay đổi ở tab khác. Vui lòng tải lại trang hoặc đăng nhập lại.";
+        break;
     }
+  }
 
-    const debug = {
-      status() {
-        const state = authStore.getState();
-
-        return {
-          status: state.status,
-          hasSession: Boolean(state.session),
-          hasAccessToken: Boolean(authStore.getAccessToken()),
-          webLocksSupported: hasCrossTabAuthLock(),
-          schedulerRunning: authRefreshScheduler.isRunning(),
-        };
-      },
-
-      async testConcurrentRecovery() {
-        const state = authStore.getState();
-
-        if (state.status !== "authenticated") {
-          return {
-            passed: false,
-            reason: "Not authenticated",
-            status: state.status,
-          };
-        }
-
-        if (
-          state.session.response.user.email !==
-          "login.test@bizos.local"
-        ) {
-          return {
-            passed: false,
-            reason: "Use the development test account",
-          };
-        }
-
-        if (!hasCrossTabAuthLock()) {
-          return {
-            passed: false,
-            reason: "Web Locks unavailable",
-          };
-        }
-
-        const expectedUserId =
-          state.session.response.user.publicId;
-
-        const expectedSessionId =
-          state.session.response.session.publicId;
-
-        const rejectedToken = "header.payload.signature";
-
-        authStore.setAuthenticated({
-          ...state.session.response,
-          accessToken: rejectedToken,
-        });
-
-        const options = {
-          recoverUnauthorized: true,
-        };
-
-        const [userA, userB, sessions] = await Promise.all([
-          authApi.getCurrentUser(
-            rejectedToken,
-            options,
-          ),
-
-          authApi.getCurrentUser(
-            rejectedToken,
-            options,
-          ),
-
-          authApi.getSessions(
-            rejectedToken,
-            options,
-          ),
-        ]);
-
-        const currentState = authStore.getState();
-
-        const currentToken = authStore.getAccessToken();
-
-        const currentSession = sessions.find(
-          (session) => session.current,
-        );
-
-        const requestA =
-          userA.publicId === expectedUserId;
-
-        const requestB =
-          userB.publicId === expectedUserId;
-
-        const requestC = Array.isArray(sessions);
-
-        const tokenReplaced =
-          Boolean(currentToken) &&
-          currentToken !== rejectedToken;
-
-        const sameSession =
-          currentSession?.publicId === expectedSessionId &&
-          currentState.session?.response.session.publicId ===
-            expectedSessionId;
-
-        const passed =
-          requestA &&
-          requestB &&
-          requestC &&
-          tokenReplaced &&
-          sameSession &&
-          currentState.status === "authenticated";
-
-        return {
-          requestA,
-          requestB,
-          requestC,
-          tokenReplaced,
-          sameSession,
-          status: currentState.status,
-          passed,
-        };
-      },
-    };
-
-    Object.assign(window, {
-      bizosAuthDebug: debug,
-    });
-
-    return () => {
-      Reflect.deleteProperty(window, "bizosAuthDebug");
-    };
-  }, []);
-
-  if (
-    authStatus === "idle" ||
-    authStatus === "bootstrapping"
-  ) {
+  if (authStatus === "idle" || authStatus === "bootstrapping") {
     return (
       <div
         role="status"
@@ -196,9 +86,7 @@ function App() {
           aria-hidden="true"
         />
 
-        <p className="text-sm text-muted-foreground">
-          Đang khởi tạo BizOS...
-        </p>
+        <p className="text-sm text-muted-foreground">Đang khởi tạo BizOS...</p>
       </div>
     );
   }
@@ -212,8 +100,19 @@ function App() {
             bg-amber-50 px-4 py-3 text-center
             text-sm text-amber-900"
         >
-          Không thể khôi phục phiên đăng nhập.
-          Vui lòng kiểm tra kết nối hoặc tải lại trang.
+          Không thể khôi phục phiên đăng nhập. Vui lòng kiểm tra kết nối hoặc
+          tải lại trang.
+        </div>
+      )}
+
+      {syncNotice && (
+        <div
+          role="status"
+          className="border-b border-amber-200
+            bg-amber-50 px-4 py-3 text-center
+            text-sm text-amber-900"
+        >
+          {syncNotice}
         </div>
       )}
 

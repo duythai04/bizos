@@ -7,6 +7,7 @@ import { authStore, type createAuthStore } from "../stores/auth.store";
 import type {
   AuthBootstrapState,
   AuthLoginResponse,
+  AuthIdleState,
 } from "../types/auth-state.types";
 
 export type AuthBootstrapApi = Pick<
@@ -35,6 +36,7 @@ export function createAuthBootstrap(store: AuthStore, api: AuthBootstrapApi) {
 
   async function runBootstrap(
     attempt: AuthBootstrapState,
+    expectedSessionId?: string,
   ): Promise<AuthBootstrapResult> {
     try {
       const refreshStartedAt = Date.now();
@@ -71,6 +73,15 @@ export function createAuthBootstrap(store: AuthStore, api: AuthBootstrapApi) {
         currentSession.status !== "ACTIVE"
       ) {
         throw new Error("Invalid current authentication session");
+      }
+
+      if (
+        expectedSessionId !== undefined &&
+        currentSession.publicId !== expectedSessionId
+      ) {
+        const updated = store.failBootstrap(attempt, "anonymous");
+
+        return updated ? "anonymous" : "ignored";
       }
 
       const expiresAt = refreshStartedAt + refreshResponse.expiresIn * 1000;
@@ -115,7 +126,7 @@ export function createAuthBootstrap(store: AuthStore, api: AuthBootstrapApi) {
     }
   }
 
-  function bootstrap(): Promise<AuthBootstrapResult> {
+  function bootstrap(expectedSessionId?: string): Promise<AuthBootstrapResult> {
     if (pendingBootstrap) {
       return pendingBootstrap;
     }
@@ -126,7 +137,7 @@ export function createAuthBootstrap(store: AuthStore, api: AuthBootstrapApi) {
       return Promise.resolve("ignored");
     }
 
-    const request = runBootstrap(attempt).finally(() => {
+    const request = runBootstrap(attempt, expectedSessionId).finally(() => {
       if (pendingBootstrap === request) {
         pendingBootstrap = null;
       }
@@ -137,8 +148,26 @@ export function createAuthBootstrap(store: AuthStore, api: AuthBootstrapApi) {
     return request;
   }
 
+  async function bootstrapForSession(
+    sessionId: string,
+    expectedState: AuthIdleState,
+  ): Promise<AuthBootstrapResult> {
+    const pending = pendingBootstrap;
+
+    if (pending) {
+      await pending.catch(() => undefined);
+    }
+
+    if (store.getState() !== expectedState) {
+      return "ignored";
+    }
+
+    return bootstrap(sessionId);
+  }
+
   return {
     bootstrap,
+    bootstrapForSession,
   };
 }
 

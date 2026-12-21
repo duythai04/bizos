@@ -9,6 +9,7 @@ import type {
   AuthSession,
   AuthState,
   AuthLoggingOutState,
+  AuthIdleState,
 } from "../types/auth-state.types";
 
 const MAX_TIMER_DELAY = 2_147_483_647;
@@ -49,6 +50,23 @@ export function createAuthStore() {
     listeners.forEach((listener) => {
       listener();
     });
+  }
+
+  function prepareSyncBootstrap(): AuthIdleState | null {
+    if (currentState.session) {
+      return null;
+    }
+
+    stopExpirationTimer();
+
+    const nextState: AuthIdleState = {
+      status: "idle",
+      session: null,
+    };
+
+    publish(nextState);
+
+    return nextState;
   }
 
   function stopExpirationTimer(): void {
@@ -280,6 +298,7 @@ export function createAuthStore() {
     beginLogout,
     completeLogout,
     failLogout,
+    prepareSyncBootstrap,
   };
 
   function beginLogout(): AuthLoggingOutState | null {

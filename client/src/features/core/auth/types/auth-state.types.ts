@@ -29,7 +29,10 @@ export type AuthAnonymousReason =
   | "logout"
   | "password-reset"
   | "expired"
-  | "no-session";
+  | "no-session"
+  | "remote-logout"
+  | "remote-password-reset"
+  | "remote-session-changed";
 
 export interface AuthIdleState {
   readonly status: "idle";
