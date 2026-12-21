@@ -14,6 +14,11 @@ import { isApiResponse, isApiErrorResponse } from "./api-response.guards";
 
 import { normalizeHttpError } from "./http-error";
 
+import type {
+  HttpRecoveryOptions,
+  HttpUnauthorizedRecovery,
+} from "./http-auth-recovery";
+
 import {
   validateApiEndpoint,
   validateApiBaseUrl,
@@ -96,7 +101,7 @@ export function createHttpClient(options: HttpClientOptions) {
   });
 
   async function request<TResponse, TBody = unknown>(
-    config: HttpRequestConfig<TBody>,
+    config: HttpRequestConfig<TBody> & HttpRecoveryOptions,
   ): Promise<ApiResponse<TResponse>> {
     try {
       const url = validateApiEndpoint(config.url);
@@ -146,6 +151,17 @@ export function createHttpClient(options: HttpClientOptions) {
         requestConfig.headers = headers;
       }
 
+      const recovery =
+        config.recoverUnauthorized === true &&
+        config.method === "GET" &&
+        config.data === undefined &&
+        config.accessToken !== undefined
+          ? unauthorizedRecovery?.({
+              url,
+              accessToken: config.accessToken,
+            })
+          : null;
+
       try {
         return await executeRequest<TResponse>(requestConfig);
       } catch (error: unknown) {
@@ -153,7 +169,49 @@ export function createHttpClient(options: HttpClientOptions) {
           csrfManager.invalidate();
         }
 
-        throw error;
+        if (
+          !recovery ||
+          !(error instanceof ApiError) ||
+          error.status !== 401 ||
+          error.code !== "UNAUTHORIZED"
+        ) {
+          throw error;
+        }
+
+        if (config.signal?.aborted) {
+          throw new ApiError({
+            kind: "cancelled",
+            code: "REQUEST_CANCELLED",
+            message: "Request cancelled",
+          });
+        }
+
+        const replacement = await recovery.recover().catch(() => null);
+
+        if (config.signal?.aborted) {
+          throw new ApiError({
+            kind: "cancelled",
+            code: "REQUEST_CANCELLED",
+            message: "Request cancelled",
+          });
+        }
+
+        if (
+          !replacement ||
+          replacement === config.accessToken ||
+          !recovery.canRetry(replacement)
+        ) {
+          throw error;
+        }
+
+        return await executeRequest<TResponse>({
+          ...requestConfig,
+
+          headers: {
+            ...headers,
+            Authorization: createBearerAuthorization(replacement),
+          },
+        });
       } finally {
         if (csrfRequired && shouldInvalidateCsrfToken(url)) {
           csrfManager.invalidate();
@@ -166,13 +224,27 @@ export function createHttpClient(options: HttpClientOptions) {
 
   function get<TResponse>(
     url: string,
-    options: HttpRequestOptions = {},
+    options: HttpRequestOptions & HttpRecoveryOptions = {},
   ): Promise<ApiResponse<TResponse>> {
     return request<TResponse>({
       ...options,
       method: "GET",
       url,
     });
+  }
+
+  let unauthorizedRecovery: HttpUnauthorizedRecovery | undefined;
+
+  function setUnauthorizedRecovery(
+    handler: HttpUnauthorizedRecovery,
+  ): () => void {
+    unauthorizedRecovery = handler;
+
+    return () => {
+      if (unauthorizedRecovery === handler) {
+        unauthorizedRecovery = undefined;
+      }
+    };
   }
 
   function post<TResponse, TBody = unknown>(
@@ -233,6 +305,7 @@ export function createHttpClient(options: HttpClientOptions) {
     patch,
     delete: remove,
     invalidateCsrfToken: csrfManager.invalidate,
+    setUnauthorizedRecovery,
   });
 }
 

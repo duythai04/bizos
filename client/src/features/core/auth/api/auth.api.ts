@@ -10,6 +10,8 @@ import { ApiError } from "@/lib/http/api-error";
 
 import { withAuthMutationLock } from "../services/auth-mutation-lock";
 
+import type { HttpRecoveryOptions } from "@/lib/http/http-auth-recovery";
+
 import {
   parseAuthResponse,
   parseCsrfResponse,
@@ -54,6 +56,8 @@ type AuthHttpClient = Pick<typeof httpClient, "get" | "post" | "delete">;
 interface AuthRequestOptions {
   signal?: AbortSignal;
 }
+
+type AuthReadOptions = AuthRequestOptions & HttpRecoveryOptions;
 
 function unwrapResponse<T>(
   response: ApiResponse<unknown>,
@@ -195,7 +199,7 @@ export function createAuthApi(client: AuthHttpClient) {
 
   async function getSessions(
     accessToken: string,
-    options: AuthRequestOptions = {},
+    options: AuthReadOptions = {},
   ): Promise<SessionsResponse> {
     const response = await client.get<unknown>(AUTH_ENDPOINTS.sessions, {
       ...options,
@@ -233,7 +237,7 @@ export function createAuthApi(client: AuthHttpClient) {
 
   async function getCurrentUser(
     accessToken: string,
-    options: AuthRequestOptions = {},
+    options: AuthReadOptions = {},
   ): Promise<CurrentUser> {
     const response = await client.get<unknown>(AUTH_ENDPOINTS.currentUser, {
       ...options,

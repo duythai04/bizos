@@ -6,9 +6,17 @@ import { RouterProvider } from "react-router-dom";
 
 import { router } from "@/routes/router";
 
+import { httpClient } from "@/lib/http/http-client";
+
+import { authApi } from "@/features/core/auth/api/auth.api";
+
+import { authStore } from "@/features/core/auth/stores/auth.store";
+
 import { bootstrapAuth } from "@/features/core/auth/services/auth-bootstrap.service";
 
 import { authRefreshScheduler } from "@/features/core/auth/services/auth-refresh-scheduler";
+
+import { authRecoveryService } from "@/features/core/auth/services/auth-recovery.service";
 
 import { hasCrossTabAuthLock } from "@/features/core/auth/services/auth-mutation-lock";
 
@@ -18,13 +26,159 @@ function App() {
   const authStatus = useAuthStatus();
 
   useEffect(() => {
-    void bootstrapAuth();
-
     if (!hasCrossTabAuthLock()) {
+      void bootstrapAuth();
+
       return undefined;
     }
 
-    return authRefreshScheduler.start();
+    const removeRecovery = httpClient.setUnauthorizedRecovery(
+      authRecoveryService.capture,
+    );
+
+    void bootstrapAuth();
+
+    const stopScheduler = authRefreshScheduler.start();
+
+    return () => {
+      removeRecovery();
+
+      stopScheduler();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) {
+      return;
+    }
+
+    const debug = {
+      status() {
+        const state = authStore.getState();
+
+        return {
+          status: state.status,
+          hasSession: Boolean(state.session),
+          hasAccessToken: Boolean(authStore.getAccessToken()),
+          webLocksSupported: hasCrossTabAuthLock(),
+          schedulerRunning: authRefreshScheduler.isRunning(),
+        };
+      },
+
+      async testConcurrentRecovery() {
+        const state = authStore.getState();
+
+        if (state.status !== "authenticated") {
+          return {
+            passed: false,
+            reason: "Not authenticated",
+            status: state.status,
+          };
+        }
+
+        if (
+          state.session.response.user.email !==
+          "login.test@bizos.local"
+        ) {
+          return {
+            passed: false,
+            reason: "Use the development test account",
+          };
+        }
+
+        if (!hasCrossTabAuthLock()) {
+          return {
+            passed: false,
+            reason: "Web Locks unavailable",
+          };
+        }
+
+        const expectedUserId =
+          state.session.response.user.publicId;
+
+        const expectedSessionId =
+          state.session.response.session.publicId;
+
+        const rejectedToken = "header.payload.signature";
+
+        authStore.setAuthenticated({
+          ...state.session.response,
+          accessToken: rejectedToken,
+        });
+
+        const options = {
+          recoverUnauthorized: true,
+        };
+
+        const [userA, userB, sessions] = await Promise.all([
+          authApi.getCurrentUser(
+            rejectedToken,
+            options,
+          ),
+
+          authApi.getCurrentUser(
+            rejectedToken,
+            options,
+          ),
+
+          authApi.getSessions(
+            rejectedToken,
+            options,
+          ),
+        ]);
+
+        const currentState = authStore.getState();
+
+        const currentToken = authStore.getAccessToken();
+
+        const currentSession = sessions.find(
+          (session) => session.current,
+        );
+
+        const requestA =
+          userA.publicId === expectedUserId;
+
+        const requestB =
+          userB.publicId === expectedUserId;
+
+        const requestC = Array.isArray(sessions);
+
+        const tokenReplaced =
+          Boolean(currentToken) &&
+          currentToken !== rejectedToken;
+
+        const sameSession =
+          currentSession?.publicId === expectedSessionId &&
+          currentState.session?.response.session.publicId ===
+            expectedSessionId;
+
+        const passed =
+          requestA &&
+          requestB &&
+          requestC &&
+          tokenReplaced &&
+          sameSession &&
+          currentState.status === "authenticated";
+
+        return {
+          requestA,
+          requestB,
+          requestC,
+          tokenReplaced,
+          sameSession,
+          status: currentState.status,
+          passed,
+        };
+      },
+    };
+
+    Object.assign(window, {
+      bizosAuthDebug: debug,
+    });
+
+    return () => {
+      Reflect.deleteProperty(window, "bizosAuthDebug");
+    };
   }, []);
 
   if (
@@ -34,13 +188,11 @@ function App() {
     return (
       <div
         role="status"
-        className="flex min-h-dvh flex-col
-          items-center justify-center gap-4
-          bg-background"
+        className="flex min-h-dvh flex-col items-center
+          justify-center gap-4 bg-background"
       >
         <LoaderCircle
-          className="size-8 animate-spin
-            text-primary"
+          className="size-8 animate-spin text-primary"
           aria-hidden="true"
         />
 
