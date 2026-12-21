@@ -1,17 +1,26 @@
 import { lazy, Suspense } from "react";
+
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import { RootLayout } from "@/layouts/RootLayout";
+
 import { PublicLayout } from "@/layouts/PublicLayout";
 
 import { HomePage } from "@/features/platform/home";
+
 import { LoginPage } from "@/features/core/auth/pages/LoginPage";
 
 import { ForbiddenPage, NotFoundPage } from "@/features/platform/error";
 
 import { DashboardPage } from "@/features/coffee/dashboard";
+
 import { CoffeeProductPage } from "@/features/platform/products";
+
 import { PricingPage } from "@/features/platform/pricing";
+
+import { ProtectedRoute } from "./guards/ProtectedRoute";
+
+import { GuestRoute } from "./guards/GuestRoute";
 
 import { paths } from "./paths";
 
@@ -46,11 +55,13 @@ const LazyResetPasswordPage = lazy(() =>
     default: module.ResetPasswordPage,
   })),
 );
+
 function AuthPageLoading() {
   return (
     <div
       role="status"
-      className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground"
+      className="flex min-h-dvh items-center
+        justify-center text-sm text-muted-foreground"
     >
       Đang tải trang...
     </div>
@@ -95,17 +106,24 @@ export const router = createBrowserRouter([
             element: <Navigate to={paths.auth.login} replace />,
           },
           {
-            path: "login",
-            element: <LoginPage />,
+            element: <GuestRoute />,
+
+            children: [
+              {
+                path: "login",
+                element: <LoginPage />,
+              },
+              {
+                path: "register",
+                element: (
+                  <Suspense fallback={<AuthPageLoading />}>
+                    <LazyRegisterPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
-          {
-            path: "register",
-            element: (
-              <Suspense fallback={<AuthPageLoading />}>
-                <LazyRegisterPage />
-              </Suspense>
-            ),
-          },
+
           {
             path: "verify-email",
             element: (
@@ -130,7 +148,6 @@ export const router = createBrowserRouter([
               </Suspense>
             ),
           },
-
           {
             path: "reset-password",
             element: (
@@ -144,6 +161,7 @@ export const router = createBrowserRouter([
 
       {
         path: paths.coffee.root,
+        element: <ProtectedRoute />,
 
         children: [
           {
