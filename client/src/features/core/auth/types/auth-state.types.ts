@@ -11,6 +11,14 @@ export type AuthRefreshedTokens = Pick<
 
 export type AuthUser = AuthLoginResponse["user"];
 
+export interface AuthUserProfileUpdate {
+  readonly userPublicId: string;
+
+  readonly sessionPublicId: string;
+
+  readonly fullName: string;
+}
+
 export type AuthSessionInfo = AuthLoginResponse["session"];
 
 export interface AuthSession {

@@ -9,6 +9,10 @@ const DEFAULT_AUTHENTICATED_PATH = paths.coffee.dashboard;
 const ALLOWED_RETURN_PATHS = new Set<string>([
   paths.coffee.dashboard,
 
+  paths.account.profile,
+
+  paths.account.security,
+
   paths.account.sessions,
 ]);
 
@@ -18,7 +22,7 @@ export function resolveSafeReturnPath(value: unknown): string {
   }
 
   if (value === paths.account.root) {
-    return paths.account.sessions;
+    return paths.account.profile;
   }
 
   if (typeof value === "string" && ALLOWED_RETURN_PATHS.has(value)) {

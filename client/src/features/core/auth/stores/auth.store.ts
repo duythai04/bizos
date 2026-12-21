@@ -10,6 +10,7 @@ import type {
   AuthState,
   AuthLoggingOutState,
   AuthIdleState,
+  AuthUserProfileUpdate,
 } from "../types/auth-state.types";
 
 const MAX_TIMER_DELAY = 2_147_483_647;
@@ -23,6 +24,11 @@ export function createAuthStore() {
   };
 
   let currentState: AuthState = initialState;
+
+  let pendingProfileUpdate: {
+    readonly attempt: AuthRefreshingState;
+    readonly fullName: string;
+  } | null = null;
 
   let expirationTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -92,11 +98,15 @@ export function createAuthStore() {
   }
 
   function clearSession(reason: AuthAnonymousReason = "manual"): void {
+    pendingProfileUpdate = null;
+
     stopExpirationTimer();
 
     publish({
       status: "anonymous",
+
       session: null,
+
       reason,
     });
   }
@@ -140,6 +150,8 @@ export function createAuthStore() {
       throw new Error("Invalid access token expiration");
     }
 
+    pendingProfileUpdate = null;
+
     const session: AuthSession = {
       response,
 
@@ -152,8 +164,99 @@ export function createAuthStore() {
 
     publish({
       status: "authenticated",
+
       session,
     });
+  }
+  function applyProfileUpdate(
+    session: AuthSession,
+    fullName: string,
+  ): AuthSession {
+    if (session.response.user.fullName === fullName) {
+      return session;
+    }
+
+    return {
+      ...session,
+
+      response: {
+        ...session.response,
+
+        user: {
+          ...session.response.user,
+
+          fullName,
+        },
+      },
+    };
+  }
+
+  function updateAuthenticatedUser(update: AuthUserProfileUpdate): boolean {
+    const state = currentState;
+
+    if (state.status !== "authenticated" && state.status !== "refreshing") {
+      return false;
+    }
+
+    const session = state.session;
+
+    if (
+      session.response.user.publicId !== update.userPublicId ||
+      session.response.session.publicId !== update.sessionPublicId
+    ) {
+      return false;
+    }
+
+    const fullName = update.fullName.trim();
+
+    if (!fullName) {
+      return false;
+    }
+
+    if (state.status === "refreshing") {
+      pendingProfileUpdate = {
+        attempt: state,
+        fullName,
+      };
+
+      return true;
+    }
+
+    if (!getAccessToken()) {
+      return false;
+    }
+
+    const updatedSession = applyProfileUpdate(session, fullName);
+
+    if (updatedSession === session) {
+      return true;
+    }
+
+    stopExpirationTimer();
+
+    scheduleExpiration(updatedSession);
+
+    publish({
+      status: "authenticated",
+
+      session: updatedSession,
+    });
+
+    return true;
+  }
+
+  function consumeRefreshProfileUpdate(
+    attempt: AuthRefreshingState,
+  ): AuthSession {
+    const pending = pendingProfileUpdate;
+
+    if (!pending || pending.attempt !== attempt) {
+      return attempt.session;
+    }
+
+    pendingProfileUpdate = null;
+
+    return applyProfileUpdate(attempt.session, pending.fullName);
   }
 
   function beginBootstrap(): AuthBootstrapState | null {
@@ -230,14 +333,17 @@ export function createAuthStore() {
 
   function completeRefresh(
     attempt: AuthRefreshingState,
+
     tokens: AuthRefreshedTokens,
   ): boolean {
     if (currentState !== attempt) {
       return false;
     }
 
+    const session = consumeRefreshProfileUpdate(attempt);
+
     setAuthenticated({
-      ...attempt.session.response,
+      ...session.response,
 
       accessToken: tokens.accessToken,
 
@@ -251,6 +357,7 @@ export function createAuthStore() {
 
   function failRefresh(
     attempt: AuthRefreshingState,
+
     failure: AuthRefreshFailure,
   ): boolean {
     if (currentState !== attempt) {
@@ -263,7 +370,7 @@ export function createAuthStore() {
       return true;
     }
 
-    const session = attempt.session;
+    const session = consumeRefreshProfileUpdate(attempt);
 
     if (Date.now() >= session.accessTokenExpiresAt) {
       clearSession("expired");
@@ -275,6 +382,7 @@ export function createAuthStore() {
 
     publish({
       status: "authenticated",
+
       session,
     });
 
@@ -288,6 +396,7 @@ export function createAuthStore() {
     getSession,
     getAccessToken,
     setAuthenticated,
+    updateAuthenticatedUser,
     clearSession,
     beginBootstrap,
     completeBootstrap,

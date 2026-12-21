@@ -2,19 +2,26 @@ package com.bizos.core.identity.infrastructure.config;
 
 import com.bizos.core.identity.infrastructure.security.RestAccessDeniedHandler;
 import com.bizos.core.identity.infrastructure.security.RestAuthenticationEntryPoint;
+
 import jakarta.servlet.DispatcherType;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
 import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
@@ -23,7 +30,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 public class SecurityConfig {
 
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
+
     private final RestAccessDeniedHandler accessDeniedHandler;
+
     private final CorsConfigurationSource corsConfigurationSource;
 
     public SecurityConfig(
@@ -63,6 +72,21 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfHandler)
+                        .withObjectPostProcessor(
+                                new ObjectPostProcessor<CsrfFilter>() {
+
+                                    @Override
+                                    public <O extends CsrfFilter> O postProcess(
+                                            O filter
+                                    ) {
+                                        filter.setRequireCsrfProtectionMatcher(
+                                                CsrfFilter.DEFAULT_CSRF_MATCHER
+                                        );
+
+                                        return filter;
+                                    }
+                                }
+                        )
                 )
 
                 .sessionManagement(session -> session
@@ -88,7 +112,7 @@ public class SecurityConfig {
                         .jwt(jwt -> {})
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
-            )
+                )
 
                 .authorizeHttpRequests(auth -> auth
 

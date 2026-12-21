@@ -1,6 +1,12 @@
 import { Link } from "react-router-dom";
 
-import { Coffee, LoaderCircle, LogOut, ShieldCheck } from "lucide-react";
+import {
+  Coffee,
+  LoaderCircle,
+  LogOut,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -45,6 +51,20 @@ export function DashboardPage() {
         </div>
 
         <Badge variant="secondary">Development</Badge>
+
+        {loggingOut ? (
+          <Button variant="outline" className="h-11 w-full gap-2" disabled>
+            <UserRound className="size-4" aria-hidden="true" />
+            Quản lý tài khoản
+          </Button>
+        ) : (
+          <Button asChild variant="outline" className="h-11 w-full gap-2">
+            <Link to={paths.account.profile}>
+              <UserRound className="size-4" aria-hidden="true" />
+              Quản lý tài khoản
+            </Link>
+          </Button>
+        )}
 
         <div className="space-y-3">
           <h1 className="text-4xl font-bold">BizCoffee Dashboard</h1>

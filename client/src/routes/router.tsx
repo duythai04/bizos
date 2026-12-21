@@ -5,23 +5,20 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
 import { RootLayout } from "@/layouts/RootLayout";
-
 import { PublicLayout } from "@/layouts/PublicLayout";
 
 import { HomePage } from "@/features/platform/home";
-
 import { LoginPage } from "@/features/core/auth/pages/LoginPage";
+
+import { AccountLayout } from "@/features/core/account/layouts/AccountLayout";
 
 import { ForbiddenPage, NotFoundPage } from "@/features/platform/error";
 
 import { DashboardPage } from "@/features/coffee/dashboard";
-
 import { CoffeeProductPage } from "@/features/platform/products";
-
 import { PricingPage } from "@/features/platform/pricing";
 
 import { ProtectedRoute } from "./guards/ProtectedRoute";
-
 import { GuestRoute } from "./guards/GuestRoute";
 
 import { paths } from "./paths";
@@ -58,6 +55,20 @@ const LazyResetPasswordPage = lazy(() =>
   })),
 );
 
+const LazyAccountProfilePage = lazy(() =>
+  import("@/features/core/account/pages/AccountProfilePage").then((module) => ({
+    default: module.AccountProfilePage,
+  })),
+);
+
+const LazyAccountSecurityPage = lazy(() =>
+  import("@/features/core/account/pages/AccountSecurityPage").then(
+    (module) => ({
+      default: module.AccountSecurityPage,
+    }),
+  ),
+);
+
 const LazySessionManagementPage = lazy(() =>
   import("@/features/core/auth/sessions/pages/SessionManagementPage").then(
     (module) => ({
@@ -70,11 +81,20 @@ function AuthPageLoading() {
   return (
     <div
       role="status"
-      className="flex min-h-dvh
-        items-center justify-center
-        text-sm text-muted-foreground"
+      className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground"
     >
       Đang tải trang...
+    </div>
+  );
+}
+
+function AccountPageLoading() {
+  return (
+    <div
+      role="status"
+      className="flex min-h-64 items-center justify-center text-sm text-muted-foreground"
+    >
+      Đang tải thông tin tài khoản...
     </div>
   );
 }
@@ -92,25 +112,18 @@ export const routes: RouteObject[] = [
         children: [
           {
             index: true,
-
             element: <HomePage />,
           },
-
           {
             path: paths.products.root,
-
             element: <Navigate to={paths.products.coffee} replace />,
           },
-
           {
             path: paths.products.coffee,
-
             element: <CoffeeProductPage />,
           },
-
           {
             path: paths.pricing,
-
             element: <PricingPage />,
           },
         ],
@@ -122,7 +135,6 @@ export const routes: RouteObject[] = [
         children: [
           {
             index: true,
-
             element: <Navigate to={paths.auth.login} replace />,
           },
 
@@ -132,13 +144,10 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: "login",
-
                 element: <LoginPage />,
               },
-
               {
                 path: "register",
-
                 element: (
                   <Suspense fallback={<AuthPageLoading />}>
                     <LazyRegisterPage />
@@ -150,37 +159,30 @@ export const routes: RouteObject[] = [
 
           {
             path: "verify-email",
-
             element: (
               <Suspense fallback={<AuthPageLoading />}>
                 <LazyVerifyEmailPage />
               </Suspense>
             ),
           },
-
           {
             path: "resend-verification",
-
             element: (
               <Suspense fallback={<AuthPageLoading />}>
                 <LazyResendVerificationPage />
               </Suspense>
             ),
           },
-
           {
             path: "forgot-password",
-
             element: (
               <Suspense fallback={<AuthPageLoading />}>
                 <LazyForgotPasswordPage />
               </Suspense>
             ),
           },
-
           {
             path: "reset-password",
-
             element: (
               <Suspense fallback={<AuthPageLoading />}>
                 <LazyResetPasswordPage />
@@ -199,17 +201,40 @@ export const routes: RouteObject[] = [
           {
             index: true,
 
-            element: <Navigate to={paths.account.sessions} replace />,
+            element: <Navigate to={paths.account.profile} replace />,
           },
 
           {
-            path: "sessions",
+            element: <AccountLayout />,
 
-            element: (
-              <Suspense fallback={<AuthPageLoading />}>
-                <LazySessionManagementPage />
-              </Suspense>
-            ),
+            children: [
+              {
+                path: "profile",
+                element: (
+                  <Suspense fallback={<AccountPageLoading />}>
+                    <LazyAccountProfilePage />
+                  </Suspense>
+                ),
+              },
+
+              {
+                path: "security",
+                element: (
+                  <Suspense fallback={<AccountPageLoading />}>
+                    <LazyAccountSecurityPage />
+                  </Suspense>
+                ),
+              },
+
+              {
+                path: "sessions",
+                element: (
+                  <Suspense fallback={<AccountPageLoading />}>
+                    <LazySessionManagementPage embedded />
+                  </Suspense>
+                ),
+              },
+            ],
           },
         ],
       },
@@ -222,13 +247,10 @@ export const routes: RouteObject[] = [
         children: [
           {
             index: true,
-
             element: <Navigate to={paths.coffee.dashboard} replace />,
           },
-
           {
             path: "dashboard",
-
             element: <DashboardPage />,
           },
         ],
@@ -236,19 +258,16 @@ export const routes: RouteObject[] = [
 
       {
         path: paths.error.forbidden,
-
         element: <ForbiddenPage />,
       },
 
       {
         path: paths.error.notFound,
-
         element: <NotFoundPage />,
       },
 
       {
         path: "*",
-
         element: <NotFoundPage />,
       },
     ],
