@@ -29,5 +29,9 @@ public enum IdentityErrorCode {
 
     PASSWORD_MISMATCH,
 
-    TOO_MANY_ATTEMPTS
+    TOO_MANY_ATTEMPTS,
+    
+    INVALID_CURRENT_PASSWORD,
+
+    PASSWORD_UNCHANGED,
 }
