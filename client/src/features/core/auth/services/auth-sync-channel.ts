@@ -42,6 +42,25 @@ export function parseAuthSyncMessage(value: unknown): AuthSyncEvent | null {
     };
   }
 
+  if (message.type === "logout-all") {
+    if (Object.keys(message).length !== 3) {
+      return null;
+    }
+
+    if (
+      typeof message.userId !== "string" ||
+      !SESSION_ID_PATTERN.test(message.userId)
+    ) {
+      return null;
+    }
+
+    return {
+      type: "logout-all",
+
+      userId: message.userId,
+    };
+  }
+
   if (message.type !== "login" && message.type !== "logout") {
     return null;
   }
@@ -59,6 +78,7 @@ export function parseAuthSyncMessage(value: unknown): AuthSyncEvent | null {
 
   return {
     type: message.type,
+
     sessionId: message.sessionId,
   };
 }
@@ -67,13 +87,26 @@ function encodeAuthSyncEvent(event: AuthSyncEvent): AuthSyncMessage {
   if (event.type === "password-reset") {
     return {
       version: 1,
+
       type: "password-reset",
+    };
+  }
+
+  if (event.type === "logout-all") {
+    return {
+      version: 1,
+
+      type: "logout-all",
+
+      userId: event.userId,
     };
   }
 
   return {
     version: 1,
+
     type: event.type,
+
     sessionId: event.sessionId,
   };
 }

@@ -27,6 +27,7 @@ export interface AuthLoggingOutState {
 export type AuthAnonymousReason =
   | "manual"
   | "logout"
+  | "logout-all"
   | "password-reset"
   | "expired"
   | "no-session"

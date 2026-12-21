@@ -57,6 +57,16 @@ export function createAuthSyncService(
       return;
     }
 
+    if (next.reason === "logout-all" && previous.session) {
+      channel.publish({
+        type: "logout-all",
+
+        userId: previous.session.response.user.publicId,
+      });
+
+      return;
+    }
+
     if (next.reason === "logout" && previous.session) {
       channel.publish({
         type: "logout",
@@ -81,6 +91,16 @@ export function createAuthSyncService(
     const state = store.getState();
 
     const currentSessionId = state.session?.response.session.publicId;
+
+    if (event.type === "logout-all") {
+      const currentUserId = state.session?.response.user.publicId;
+
+      if (currentUserId === event.userId) {
+        store.clearSession("remote-logout");
+      }
+
+      return;
+    }
 
     if (event.type === "logout") {
       if (state.session && currentSessionId !== event.sessionId) {

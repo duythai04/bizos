@@ -1,11 +1,18 @@
 export type AuthSyncEvent =
   | {
       readonly type: "login";
+
       readonly sessionId: string;
     }
   | {
       readonly type: "logout";
+
       readonly sessionId: string;
+    }
+  | {
+      readonly type: "logout-all";
+
+      readonly userId: string;
     }
   | {
       readonly type: "password-reset";

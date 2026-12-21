@@ -318,12 +318,16 @@ export function createAuthStore() {
     return attempt;
   }
 
-  function completeLogout(attempt: AuthLoggingOutState): boolean {
+  function completeLogout(
+    attempt: AuthLoggingOutState,
+
+    reason: "logout" | "logout-all" = "logout",
+  ): boolean {
     if (currentState !== attempt) {
       return false;
     }
 
-    clearSession("logout");
+    clearSession(reason);
 
     return true;
   }
