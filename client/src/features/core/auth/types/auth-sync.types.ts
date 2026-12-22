@@ -16,6 +16,11 @@ export type AuthSyncEvent =
     }
   | {
       readonly type: "password-reset";
+    }
+  | {
+      readonly type: "password-changed";
+
+      readonly sessionId: string;
     };
 
 export type AuthSyncMessage = AuthSyncEvent & {

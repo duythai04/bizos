@@ -37,10 +37,13 @@ export type AuthAnonymousReason =
   | "logout"
   | "logout-all"
   | "password-reset"
+  | "password-changed"
+  | "password-change-uncertain"
   | "expired"
   | "no-session"
   | "remote-logout"
   | "remote-password-reset"
+  | "remote-password-changed"
   | "remote-session-changed";
 
 export interface AuthIdleState {

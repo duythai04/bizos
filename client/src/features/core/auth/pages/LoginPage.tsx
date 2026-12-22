@@ -26,13 +26,24 @@ import {
 
 import { authStore } from "../stores/auth.store";
 
-import { useAuthSession, useIsRefreshing } from "../hooks/useAuthState";
+import {
+  useAuthSession,
+  useAuthState,
+  useIsRefreshing,
+} from "../hooks/useAuthState";
+
+import { PasswordChangeLoginNotice } from "../components/PasswordChangeLoginNotice";
 import { useLogout } from "../hooks/useLogout";
 
 import { getLoginError, type LoginError } from "../utils/login-error";
 
 export function LoginPage() {
   const session = useAuthSession();
+
+  const authState = useAuthState();
+
+  const anonymousReason =
+    authState.status === "anonymous" ? authState.reason : null;
 
   const {
     logout,
@@ -50,7 +61,6 @@ export function LoginPage() {
   const [retryAt, setRetryAt] = useState(0);
 
   const [remainingSeconds, setRemainingSeconds] = useState(0);
-
 
   const isRefreshing = useIsRefreshing();
 
@@ -226,6 +236,8 @@ export function LoginPage() {
         className="space-y-5"
         aria-busy={submitting || isLoggingOut}
       >
+        <PasswordChangeLoginNotice reason={anonymousReason} />
+
         {failure && (
           <div
             role="alert"

@@ -1,4 +1,4 @@
-import { ArrowRight, LockKeyhole, Monitor, ShieldCheck } from "lucide-react";
+import { ArrowRight, Monitor, ShieldCheck } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { paths } from "@/routes/paths";
 
 import { useAuthState } from "@/features/core/auth/hooks/useAuthState";
+
+import { ChangePasswordForm } from "../components/ChangePasswordForm";
 
 export function AccountSecurityPage() {
   const authState = useAuthState();
@@ -32,7 +34,10 @@ export function AccountSecurityPage() {
       </header>
 
       <section className="flex items-start gap-4 rounded-xl border bg-card p-5">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div
+          className="flex size-12 shrink-0 items-center
+            justify-center rounded-xl bg-primary/10 text-primary"
+        >
           <ShieldCheck className="size-6" aria-hidden="true" />
         </div>
 
@@ -57,22 +62,20 @@ export function AccountSecurityPage() {
         </div>
       </section>
 
-      <section className="flex items-start gap-4 rounded-xl border bg-card p-5">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted">
-          <LockKeyhole className="size-6" aria-hidden="true" />
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="font-semibold">Mật khẩu</h2>
-
-          <p className="text-sm text-muted-foreground">
-            Chức năng đổi mật khẩu chưa được hỗ trợ.
-          </p>
-        </div>
+      <section
+        aria-label="Đổi mật khẩu tài khoản"
+        className="rounded-xl border bg-card p-5 sm:p-6"
+      >
+        <fieldset disabled={loggingOut} className="min-w-0">
+          <ChangePasswordForm />
+        </fieldset>
       </section>
 
       <section className="flex items-start gap-4 rounded-xl border bg-card p-5">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div
+          className="flex size-12 shrink-0 items-center
+            justify-center rounded-xl bg-primary/10 text-primary"
+        >
           <Monitor className="size-6" aria-hidden="true" />
         </div>
 
@@ -84,7 +87,7 @@ export function AccountSecurityPage() {
           </p>
 
           {loggingOut ? (
-            <Button variant="outline" disabled>
+            <Button type="button" variant="outline" disabled>
               Quản lý phiên đăng nhập
             </Button>
           ) : (

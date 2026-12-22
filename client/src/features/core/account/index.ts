@@ -11,6 +11,7 @@ export {
   type AccountNavigationItem,
   type AccountNavigationId,
 } from "./constants/account-navigation";
+
 export {
   createUserProfileService,
   userProfileService,
@@ -26,7 +27,13 @@ export type {
   ProfileError,
 } from "./types/user-profile.types";
 
-export { accountApi, createAccountApi, ACCOUNT_ENDPOINTS } from "./api";
+export {
+  accountApi,
+  createAccountApi,
+  changePasswordApi,
+  createChangePasswordApi,
+  ACCOUNT_ENDPOINTS,
+} from "./api";
 
 export {
   updateProfileSchema,
@@ -39,6 +46,7 @@ export type {
   UpdateProfileRequest,
   UpdateProfileResponse,
 } from "./types/update-profile.types";
+
 export {
   createUpdateProfileService,
   updateProfileService,
@@ -59,3 +67,47 @@ export type {
   UpdateProfileFieldErrors,
   UpdateProfileOptions,
 } from "./types/update-profile.types";
+
+export {
+  changePasswordSchema,
+  changePasswordRequestSchema,
+  type ChangePasswordFormInput,
+  type ChangePasswordFormValues,
+} from "./schemas/change-password.schema";
+
+export {
+  changePasswordResponseSchema,
+  parseChangePasswordResponse,
+} from "./schemas/change-password-response.schema";
+
+export type {
+  ChangePasswordRequest,
+  ChangePasswordResponse,
+  ChangePasswordOptions,
+} from "./types/change-password.types";
+
+export {
+  createChangePasswordService,
+  changePasswordService,
+  type ChangePasswordDependencies,
+} from "./services/change-password.service";
+
+export {
+  useChangePassword,
+  type ChangePasswordState,
+} from "./hooks/useChangePassword";
+
+export {
+  createChangePasswordError,
+  getChangePasswordError,
+} from "./utils/change-password-error";
+
+export type {
+  ChangePasswordField,
+  ChangePasswordFieldErrors,
+  ChangePasswordError,
+  ChangePasswordErrorKind,
+  ChangePasswordResult,
+} from "./types/change-password.types";
+
+export { ChangePasswordForm } from "./components/ChangePasswordForm";

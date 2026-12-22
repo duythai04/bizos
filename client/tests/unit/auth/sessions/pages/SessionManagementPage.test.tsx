@@ -164,16 +164,16 @@ describe("session management page routing", () => {
     expect(router.state.location.pathname).toBe(paths.account.sessions);
   });
 
-  it("should redirect account root to sessions", async () => {
+  it("should redirect account root to profile", async () => {
     authStore.setAuthenticated(loginResponse);
 
     const router = renderRoute(paths.account.root);
 
     await screen.findByRole("heading", {
-      name: "Quản lý phiên đăng nhập",
+      name: "Hồ sơ cá nhân",
     });
 
-    expect(router.state.location.pathname).toBe(paths.account.sessions);
+    expect(router.state.location.pathname).toBe(paths.account.profile);
   });
 
   it("should redirect to login after logout", async () => {

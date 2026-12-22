@@ -61,7 +61,11 @@ export function parseAuthSyncMessage(value: unknown): AuthSyncEvent | null {
     };
   }
 
-  if (message.type !== "login" && message.type !== "logout") {
+  if (
+    message.type !== "login" &&
+    message.type !== "logout" &&
+    message.type !== "password-changed"
+  ) {
     return null;
   }
 

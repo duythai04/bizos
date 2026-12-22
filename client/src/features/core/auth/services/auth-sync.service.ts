@@ -92,6 +92,14 @@ export function createAuthSyncService(
 
     const currentSessionId = state.session?.response.session.publicId;
 
+    if (event.type === "password-changed") {
+      if (currentSessionId === event.sessionId) {
+        store.clearSession("remote-password-changed");
+      }
+
+      return;
+    }
+
     if (event.type === "logout-all") {
       const currentUserId = state.session?.response.user.publicId;
 
