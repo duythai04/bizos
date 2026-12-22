@@ -111,3 +111,9 @@ export type {
 } from "./types/change-password.types";
 
 export { ChangePasswordForm } from "./components/ChangePasswordForm";
+export { AccountAvatar } from "./components/AccountAvatar";
+
+export type { AccountAvatarSize } from "./components/AccountAvatar";
+
+export { AccountIdentity } from "./components/AccountIdentity";
+export { UserAccountMenu } from "./components/UserAccountMenu";

@@ -139,12 +139,35 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(
-                                "/actuator/**",
-                                "/api/v1/admin/**"
+                        "/actuator/**",
+                        "/api/v1/admin/**"
                         ).denyAll()
 
-                        .anyRequest().authenticated()
-                );
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/users/me",
+                                "/api/v1/auth/sessions"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/users/me/profile"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/logout",
+                                "/api/v1/auth/logout-all",
+                                "/api/v1/auth/change-password"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/auth/sessions/*"
+                        ).authenticated()
+
+                        .anyRequest().denyAll()
+                                        );
 
         return http.build();
     }

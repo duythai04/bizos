@@ -11,11 +11,7 @@ import {
   type LogoutOutcome,
 } from "../../../../src/features/core/auth/hooks/useLogout";
 
-import {
-  clearLoginSession,
-  getLoginSession,
-  setLoginSession,
-} from "../../../../src/features/core/auth/state/login-session.memory";
+import { authStore } from "../../../../src/features/core/auth/stores/auth.store";
 
 const apiMock = vi.hoisted(() => ({
   logout: vi.fn(),
@@ -28,7 +24,7 @@ vi.mock("../../../../src/features/core/auth/api/auth.api", () => ({
 const accessToken = "header.payload.signature";
 
 function seedLoginSession(token = accessToken) {
-  setLoginSession({
+  authStore.setAuthenticated({
     accessToken: token,
     tokenType: "Bearer",
     expiresIn: 900,
@@ -67,13 +63,13 @@ describe("useLogout", () => {
   beforeEach(() => {
     vi.resetAllMocks();
 
-    clearLoginSession();
+    authStore.clearSession("manual");
   });
 
   afterEach(() => {
     cleanup();
 
-    clearLoginSession();
+    authStore.clearSession("manual");
   });
 
   it("should reject logout without session", async () => {
@@ -107,7 +103,7 @@ describe("useLogout", () => {
       }),
     );
 
-    expect(getLoginSession()).toBeNull();
+    expect(authStore.getSession()).toBeNull();
 
     expect(result.current.errorMessage).toBeNull();
   });
@@ -123,7 +119,7 @@ describe("useLogout", () => {
       expect(await result.current.logout()).toBe("failed");
     });
 
-    expect(getLoginSession()).not.toBeNull();
+    expect(authStore.getSession()).not.toBeNull();
 
     expect(result.current.errorMessage).toContain("Phiên đăng nhập");
   });
@@ -139,7 +135,7 @@ describe("useLogout", () => {
       expect(await result.current.logout()).toBe("failed");
     });
 
-    expect(getLoginSession()).not.toBeNull();
+    expect(authStore.getSession()).not.toBeNull();
 
     expect(result.current.errorMessage).toContain("Phiên yêu cầu");
   });
@@ -155,7 +151,7 @@ describe("useLogout", () => {
       expect(await result.current.logout()).toBe("failed");
     });
 
-    expect(getLoginSession()).not.toBeNull();
+    expect(authStore.getSession()).not.toBeNull();
 
     expect(result.current.isLoggingOut).toBe(false);
   });
@@ -181,7 +177,7 @@ describe("useLogout", () => {
 
     expect(apiMock.logout).toHaveBeenCalledTimes(2);
 
-    expect(getLoginSession()).toBeNull();
+    expect(authStore.getSession()).toBeNull();
   });
 
   it("should prevent duplicate requests while logging out", async () => {
@@ -253,7 +249,7 @@ describe("useLogout", () => {
       expect(await operation).toBe("session-changed");
     });
 
-    expect(getLoginSession()?.response.accessToken).toBe(
+    expect(authStore.getSession()?.response.accessToken).toBe(
       "new.header.signature",
     );
   });
@@ -292,6 +288,6 @@ describe("useLogout", () => {
 
     expect(await operation).toBe("cancelled");
 
-    expect(getLoginSession()).not.toBeNull();
+    expect(authStore.getSession()).not.toBeNull();
   });
 });

@@ -17,7 +17,7 @@ describe("account authentication redirect", () => {
 
   it("should normalize account root", () => {
     expect(resolveSafeReturnPath(paths.account.root)).toBe(
-      paths.account.sessions,
+      paths.account.profile,
     );
   });
 

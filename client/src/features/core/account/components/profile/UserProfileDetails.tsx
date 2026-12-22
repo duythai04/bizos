@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
-import { BadgeCheck, UserRound } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+
+import { AccountAvatar } from "../AccountAvatar";
 
 import type { UserProfile } from "../../types/user-profile.types";
 
@@ -36,12 +38,10 @@ export function UserProfileDetails({ profile }: UserProfileDetailsProps) {
         aria-label="Thông tin cá nhân"
         className="space-y-6 rounded-xl border bg-card p-5 sm:p-6"
       >
-        <div className="flex items-center gap-4">
-          <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <UserRound className="size-9" aria-hidden="true" />
-          </div>
+        <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+          <AccountAvatar fullName={profile.fullName} size="lg" />
 
-          <div className="min-w-0 space-y-2">
+          <div className="min-w-0 flex-1 space-y-2">
             <h2 className="break-words text-xl font-semibold">
               {profile.fullName}
             </h2>

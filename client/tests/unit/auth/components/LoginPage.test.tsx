@@ -16,10 +16,7 @@ import { ApiError } from "../../../../src/lib/http";
 
 import { LoginPage } from "../../../../src/features/core/auth/pages/LoginPage";
 
-import {
-  clearLoginSession,
-  getLoginSession,
-} from "../../../../src/features/core/auth/state/login-session.memory";
+import { authStore } from "../../../../src/features/core/auth/stores/auth.store";
 
 const apiMock = vi.hoisted(() => ({
   login: vi.fn(),
@@ -97,13 +94,13 @@ describe("LoginPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
 
-    clearLoginSession();
+    authStore.clearSession("manual");
   });
 
   afterEach(() => {
     cleanup();
 
-    clearLoginSession();
+    authStore.clearSession("manual");
   });
 
   it("should render login fields", () => {
@@ -173,7 +170,7 @@ describe("LoginPage", () => {
 
     expect(await screen.findByText("Xin chào, BizOS Test Owner")).toBeTruthy();
 
-    expect(getLoginSession()?.response.accessToken).toBe(
+    expect(authStore.getSession()?.response.accessToken).toBe(
       "header.payload.signature",
     );
   });
@@ -191,7 +188,7 @@ describe("LoginPage", () => {
       await screen.findByText("Email hoặc mật khẩu không chính xác."),
     ).toBeTruthy();
 
-    expect(getLoginSession()).toBeNull();
+    expect(authStore.getSession()).toBeNull();
   });
 
   it("should display unverified email error", async () => {
@@ -207,7 +204,7 @@ describe("LoginPage", () => {
       await screen.findByText(/Tài khoản chưa được xác thực email/),
     ).toBeTruthy();
 
-    expect(getLoginSession()).toBeNull();
+    expect(authStore.getSession()).toBeNull();
   });
 
   it("should disable submission after rate limit", async () => {
@@ -271,7 +268,7 @@ describe("LoginPage", () => {
         }),
       );
 
-      expect(getLoginSession()).toBeNull();
+      expect(authStore.getSession()).toBeNull();
     });
 
     expect(getEmailInput()).toBeTruthy();

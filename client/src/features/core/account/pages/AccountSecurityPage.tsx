@@ -33,7 +33,7 @@ export function AccountSecurityPage() {
         </p>
       </header>
 
-      <section className="flex items-start gap-4 rounded-xl border bg-card p-5">
+      <section className="flex flex-col items-start gap-4 rounded-xl border bg-card p-5 sm:flex-row">
         <div
           className="flex size-12 shrink-0 items-center
             justify-center rounded-xl bg-primary/10 text-primary"
@@ -79,7 +79,7 @@ export function AccountSecurityPage() {
           <Monitor className="size-6" aria-hidden="true" />
         </div>
 
-        <div className="min-w-0 flex-1 space-y-3">
+        <div className="w-full min-w-0 flex-1 space-y-3">
           <h2 className="font-semibold">Thiết bị đăng nhập</h2>
 
           <p className="text-sm leading-relaxed text-muted-foreground">

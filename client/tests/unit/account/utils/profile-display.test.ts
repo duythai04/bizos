@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatProfileDate,
   formatProfilePhone,
+  getAccountInitials,
 } from "../../../../src/features/core/account/utils/profile-display";
 
 describe("profile display utilities", () => {
@@ -37,6 +38,32 @@ describe("profile display utilities", () => {
     "should handle missing phone number %s",
     (value) => {
       expect(formatProfilePhone(value)).toBe("Chưa cập nhật");
+    },
+  );
+});
+
+describe("account initials", () => {
+  it.each([
+    ["BizOS Test Owner", "BO"],
+
+    ["Lường Duy Thái", "LT"],
+
+    ["  nguyễn   văn   an  ", "NA"],
+
+    ["Thái", "T"],
+
+    ["Đỗ", "Đ"],
+
+    ["", ""],
+
+    [" \t\n ", ""],
+
+    ["a\u0301nh Dương", "ÁD"],
+  ])(
+    "should convert %s to %s",
+
+    (fullName, expected) => {
+      expect(getAccountInitials(fullName)).toBe(expected);
     },
   );
 });

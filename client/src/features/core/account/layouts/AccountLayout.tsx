@@ -1,6 +1,7 @@
-import { ArrowLeft, UserRound } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { Link, Outlet } from "react-router-dom";
+import { AccountIdentity } from "../components/AccountIdentity";
 
 import { Button } from "@/components/ui/button";
 
@@ -54,21 +55,9 @@ export function AccountLayout() {
           <aside className="space-y-4 lg:sticky lg:top-6">
             <section
               aria-label="Tài khoản đang đăng nhập"
-              className="flex items-center gap-3 rounded-xl border bg-card p-4"
+              className="rounded-xl border bg-card p-4"
             >
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <UserRound className="size-6" aria-hidden="true" />
-              </div>
-
-              <div className="min-w-0 space-y-1">
-                <p className="break-words text-sm font-semibold">
-                  {user.fullName}
-                </p>
-
-                <p className="break-all text-xs text-muted-foreground">
-                  {user.email}
-                </p>
-              </div>
+              <AccountIdentity fullName={user.fullName} email={user.email} />
             </section>
 
             <div className="rounded-xl border bg-card p-2">

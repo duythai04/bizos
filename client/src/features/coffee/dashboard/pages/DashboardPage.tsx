@@ -1,12 +1,6 @@
 import { Link } from "react-router-dom";
 
-import {
-  Coffee,
-  LoaderCircle,
-  LogOut,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { Coffee, ShieldCheck, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,143 +10,122 @@ import { paths } from "@/routes/paths";
 
 import { useAuthState } from "@/features/core/auth/hooks/useAuthState";
 
-import { useLogout } from "@/features/core/auth/hooks/useLogout";
+import { UserAccountMenu } from "@/features/core/account/components/UserAccountMenu";
 
 export function DashboardPage() {
   const authState = useAuthState();
 
-  const { logout, isLoggingOut, errorMessage } = useLogout();
-
   const user = authState.session?.response.user;
 
-  const loggingOut = isLoggingOut || authState.status === "logging-out";
-
-  const refreshing = authState.status === "refreshing";
-
-  const busy = loggingOut || refreshing;
+  const loggingOut = authState.status === "logging-out";
 
   return (
-    <main
-      className="flex min-h-screen
-        items-center justify-center
-        bg-muted/40 p-6"
-    >
-      <div
-        className="w-full max-w-lg
-          space-y-6 text-center"
-      >
+    <div className="flex min-h-dvh flex-col bg-muted/40">
+      <header className="border-b bg-background">
         <div
-          className="mx-auto flex size-20
-            items-center justify-center
-            rounded-2xl bg-primary
-            text-primary-foreground"
+          className="mx-auto flex max-w-7xl
+            flex-wrap items-start justify-between
+            gap-4 px-4 py-4 sm:px-6 lg:px-8"
         >
-          <Coffee className="size-10" aria-hidden="true" />
-        </div>
-
-        <Badge variant="secondary">Development</Badge>
-
-        {loggingOut ? (
-          <Button variant="outline" className="h-11 w-full gap-2" disabled>
-            <UserRound className="size-4" aria-hidden="true" />
-            Quản lý tài khoản
-          </Button>
-        ) : (
-          <Button asChild variant="outline" className="h-11 w-full gap-2">
-            <Link to={paths.account.profile}>
-              <UserRound className="size-4" aria-hidden="true" />
-              Quản lý tài khoản
-            </Link>
-          </Button>
-        )}
-
-        <div className="space-y-3">
-          <h1 className="text-4xl font-bold">BizCoffee Dashboard</h1>
-
-          <p className="text-muted-foreground">
-            Hệ thống quản lý quán cà phê thông minh
-          </p>
-        </div>
-
-        {user && (
-          <div
-            className="space-y-2 rounded-2xl
-              border bg-background p-6"
-          >
-            <h2 className="text-xl font-semibold">Xin chào, {user.fullName}</h2>
-
-            <p
-              className="break-all text-sm
-                text-muted-foreground"
+          <div className="flex h-12 items-center gap-3">
+            <div
+              className="flex size-10 items-center
+                justify-center rounded-xl bg-primary
+                text-primary-foreground"
             >
-              {user.email}
+              <Coffee className="size-5" aria-hidden="true" />
+            </div>
+
+            <span className="text-lg font-semibold">BizCoffee</span>
+          </div>
+
+          <UserAccountMenu />
+        </div>
+      </header>
+
+      <main
+        className="flex flex-1 items-center
+          justify-center p-6"
+      >
+        <div className="w-full max-w-lg space-y-6 text-center">
+          <Badge variant="secondary">Development</Badge>
+
+          <div className="space-y-3">
+            <h1 className="text-3xl font-bold sm:text-4xl">
+              BizCoffee Dashboard
+            </h1>
+
+            <p className="text-muted-foreground">
+              Hệ thống quản lý quán cà phê thông minh
             </p>
           </div>
-        )}
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="rounded-xl border
-              border-red-200 bg-red-50
-              p-4 text-sm text-red-800"
-          >
-            {errorMessage}
-          </div>
-        )}
+          {user && (
+            <div
+              className="space-y-2 rounded-2xl
+                border bg-background p-6"
+            >
+              <h2 className="break-words text-xl font-semibold">
+                Xin chào, {user.fullName}
+              </h2>
 
-        <div className="space-y-3">
-          {loggingOut ? (
-            <Button variant="outline" className="h-11 w-full gap-2" disabled>
-              <ShieldCheck className="size-4" aria-hidden="true" />
-              Quản lý phiên đăng nhập
-            </Button>
-          ) : (
-            <Button asChild variant="outline" className="h-11 w-full gap-2">
-              <Link to={paths.account.sessions}>
-                <ShieldCheck className="size-4" aria-hidden="true" />
-                Quản lý phiên đăng nhập
-              </Link>
-            </Button>
+              <p className="break-all text-sm text-muted-foreground">
+                {user.email}
+              </p>
+            </div>
           )}
 
-          <div
-            className="flex flex-col gap-3
-              sm:flex-row sm:justify-center"
-          >
+          <div className="space-y-3">
             {loggingOut ? (
-              <Button disabled>Quay về trang chủ</Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full gap-2"
+                disabled
+              >
+                <UserRound className="size-4" aria-hidden="true" />
+                Quản lý tài khoản
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="h-11 w-full gap-2">
+                <Link to={paths.account.profile}>
+                  <UserRound className="size-4" aria-hidden="true" />
+                  Quản lý tài khoản
+                </Link>
+              </Button>
+            )}
+
+            {loggingOut ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full gap-2"
+                disabled
+              >
+                <ShieldCheck className="size-4" aria-hidden="true" />
+                Quản lý phiên đăng nhập
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="h-11 w-full gap-2">
+                <Link to={paths.account.sessions}>
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                  Quản lý phiên đăng nhập
+                </Link>
+              </Button>
+            )}
+
+            {loggingOut ? (
+              <Button type="button" disabled>
+                Quay về trang chủ
+              </Button>
             ) : (
               <Button asChild>
                 <Link to={paths.home}>Quay về trang chủ</Link>
               </Button>
             )}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="gap-2"
-              disabled={busy || !authState.session}
-              onClick={() => void logout()}
-            >
-              {busy ? (
-                <LoaderCircle
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <LogOut className="size-4" aria-hidden="true" />
-              )}
-
-              {loggingOut
-                ? "Đang đăng xuất..."
-                : refreshing
-                  ? "Đang làm mới phiên..."
-                  : "Đăng xuất"}
-            </Button>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

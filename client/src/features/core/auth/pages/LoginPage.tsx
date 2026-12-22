@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { ArrowRight, CheckCircle2, LoaderCircle, LogOut } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  LoaderCircle,
+  LogOut,
+  RefreshCw,
+} from "lucide-react";
 
 import { useForm } from "react-hook-form";
 
@@ -14,7 +20,10 @@ import { Input } from "@/components/ui/input";
 import { paths } from "@/routes/paths";
 
 import { AuthLayout } from "../layouts/AuthLayout";
+
 import { PasswordInput } from "../components/PasswordInput";
+
+import { PasswordChangeLoginNotice } from "../components/PasswordChangeLoginNotice";
 
 import { authApi } from "../api/auth.api";
 
@@ -26,13 +35,14 @@ import {
 
 import { authStore } from "../stores/auth.store";
 
+import { bootstrapAuth } from "../services/auth-bootstrap.service";
+
 import {
   useAuthSession,
   useAuthState,
   useIsRefreshing,
 } from "../hooks/useAuthState";
 
-import { PasswordChangeLoginNotice } from "../components/PasswordChangeLoginNotice";
 import { useLogout } from "../hooks/useLogout";
 
 import { getLoginError, type LoginError } from "../utils/login-error";
@@ -69,6 +79,7 @@ export function LoginPage() {
 
     defaultValues: {
       email: "",
+
       password: "",
     },
 
@@ -93,7 +104,11 @@ export function LoginPage() {
     }
 
     const timer = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      const remaining = Math.max(
+        0,
+
+        Math.ceil((retryAt - Date.now()) / 1000),
+      );
 
       setRemainingSeconds(remaining);
 
@@ -107,6 +122,19 @@ export function LoginPage() {
     };
   }, [retryAt]);
 
+  function onRetryAuthentication() {
+    if (
+      authState.status !== "unavailable" ||
+      pendingRequest.current ||
+      submitting ||
+      isLoggingOut
+    ) {
+      return;
+    }
+
+    void bootstrapAuth();
+  }
+
   async function onSubmit(values: LoginFormValues) {
     if (pendingRequest.current || isLoggingOut || Date.now() < retryAt) {
       return;
@@ -117,13 +145,19 @@ export function LoginPage() {
     pendingRequest.current = controller;
 
     setSubmitting(true);
+
     setFailure(null);
+
     clearLogoutError();
 
     try {
-      const response = await authApi.login(values, {
-        signal: controller.signal,
-      });
+      const response = await authApi.login(
+        values,
+
+        {
+          signal: controller.signal,
+        },
+      );
 
       if (controller.signal.aborted) {
         return;
@@ -134,6 +168,7 @@ export function LoginPage() {
       form.reset();
 
       setRetryAt(0);
+
       setRemainingSeconds(0);
     } catch (error) {
       if (controller.signal.aborted) {
@@ -237,6 +272,31 @@ export function LoginPage() {
         aria-busy={submitting || isLoggingOut}
       >
         <PasswordChangeLoginNotice reason={anonymousReason} />
+
+        {authState.status === "unavailable" && (
+          <section
+            aria-label="Khôi phục phiên đăng nhập"
+            className="space-y-3 rounded-xl border
+              border-amber-200 bg-amber-50
+              p-4 text-sm text-amber-900"
+          >
+            <p className="leading-relaxed">
+              Bạn có thể thử khôi phục phiên đăng nhập trước đó hoặc đăng nhập
+              lại bằng tài khoản BizOS.
+            </p>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting || isLoggingOut}
+              onClick={onRetryAuthentication}
+              className="w-full gap-2"
+            >
+              <RefreshCw className="size-4" aria-hidden="true" />
+              Thử khôi phục phiên
+            </Button>
+          </section>
+        )}
 
         {failure && (
           <div
@@ -373,7 +433,8 @@ export function LoginPage() {
             Chưa có tài khoản?{" "}
             <Link
               to={paths.auth.register}
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold
+                text-primary hover:underline"
             >
               Đăng ký ngay
             </Link>

@@ -6,14 +6,20 @@ interface AccountNavigationProps {
   disabled?: boolean;
 }
 
-function getNavigationClassName(active: boolean) {
+function getNavigationClassName(active: boolean): string {
   const baseClassName =
-    "flex items-center gap-3 rounded-lg px-4 py-3 " +
-    "text-sm font-medium transition-colors whitespace-nowrap";
+    "flex h-full min-w-0 flex-col items-center " +
+    "justify-center gap-1 rounded-lg px-2 py-3 " +
+    "text-center text-xs font-medium leading-tight " +
+    "transition-colors focus-visible:ring-2 " +
+    "focus-visible:ring-inset focus-visible:ring-ring " +
+    "sm:flex-row sm:gap-2 sm:px-3 sm:text-sm " +
+    "lg:justify-start lg:gap-3 lg:px-4 lg:text-left";
 
   return active
     ? `${baseClassName} bg-primary/10 text-primary`
-    : `${baseClassName} text-muted-foreground hover:bg-muted hover:text-foreground`;
+    : `${baseClassName} text-muted-foreground
+        hover:bg-muted hover:text-foreground`;
 }
 
 export function AccountNavigation({
@@ -23,25 +29,24 @@ export function AccountNavigation({
 
   return (
     <nav aria-label="Điều hướng tài khoản">
-      <ul className="flex gap-2 overflow-x-auto lg:flex-col">
+      <ul className="grid grid-cols-3 gap-1 lg:grid-cols-1">
         {ACCOUNT_NAVIGATION.map((item) => {
           const Icon = item.icon;
 
+          const active = location.pathname === item.path;
+
           return (
-            <li key={item.id} className="shrink-0 lg:shrink">
+            <li key={item.id} className="min-w-0">
               {disabled ? (
                 <span
                   aria-disabled="true"
-                  aria-current={
-                    location.pathname === item.path ? "page" : undefined
-                  }
-                  className={`${getNavigationClassName(
-                    location.pathname === item.path,
-                  )} cursor-not-allowed opacity-60`}
+                  aria-current={active ? "page" : undefined}
+                  className={`${getNavigationClassName(active)}
+                    cursor-not-allowed opacity-60`}
                 >
                   <Icon className="size-5 shrink-0" aria-hidden="true" />
 
-                  {item.label}
+                  <span className="min-w-0 break-words">{item.label}</span>
                 </span>
               ) : (
                 <NavLink
@@ -51,7 +56,7 @@ export function AccountNavigation({
                 >
                   <Icon className="size-5 shrink-0" aria-hidden="true" />
 
-                  {item.label}
+                  <span className="min-w-0 break-words">{item.label}</span>
                 </NavLink>
               )}
             </li>

@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 import { LoaderCircle } from "lucide-react";
 
@@ -8,7 +8,9 @@ import { router } from "@/routes/router";
 
 import { httpClient } from "@/lib/http/http-client";
 
-import { authStore } from "@/features/core/auth/stores/auth.store";
+import { useAuthState } from "@/features/core/auth/hooks/useAuthState";
+
+import { AuthSessionFeedback } from "@/features/core/auth/components/AuthSessionFeedback";
 
 import { bootstrapAuth } from "@/features/core/auth/services/auth-bootstrap.service";
 
@@ -21,11 +23,7 @@ import { hasCrossTabAuthLock } from "@/features/core/auth/services/auth-mutation
 import { authSyncService } from "@/features/core/auth/services/auth-sync.service";
 
 function App() {
-  const authState = useSyncExternalStore(
-    authStore.subscribe,
-    authStore.getState,
-    authStore.getInitialState,
-  );
+  const authState = useAuthState();
 
   const authStatus = authState.status;
 
@@ -55,31 +53,13 @@ function App() {
     };
   }, []);
 
-  let syncNotice: string | null = null;
-
-  if (authState.status === "anonymous") {
-    switch (authState.reason) {
-      case "remote-logout":
-        syncNotice = "Bạn đã đăng xuất từ một tab khác.";
-        break;
-
-      case "remote-password-reset":
-        syncNotice = "Mật khẩu đã được đặt lại. Vui lòng đăng nhập lại.";
-        break;
-
-      case "remote-session-changed":
-        syncNotice =
-          "Phiên đăng nhập đã thay đổi ở tab khác. Vui lòng tải lại trang hoặc đăng nhập lại.";
-        break;
-    }
-  }
-
   if (authStatus === "idle" || authStatus === "bootstrapping") {
     return (
       <div
         role="status"
-        className="flex min-h-dvh flex-col items-center
-          justify-center gap-4 bg-background"
+        className="flex min-h-dvh flex-col
+          items-center justify-center
+          gap-4 bg-background"
       >
         <LoaderCircle
           className="size-8 animate-spin text-primary"
@@ -93,28 +73,7 @@ function App() {
 
   return (
     <>
-      {authStatus === "unavailable" && (
-        <div
-          role="status"
-          className="border-b border-amber-200
-            bg-amber-50 px-4 py-3 text-center
-            text-sm text-amber-900"
-        >
-          Không thể khôi phục phiên đăng nhập. Vui lòng kiểm tra kết nối hoặc
-          tải lại trang.
-        </div>
-      )}
-
-      {syncNotice && (
-        <div
-          role="status"
-          className="border-b border-amber-200
-            bg-amber-50 px-4 py-3 text-center
-            text-sm text-amber-900"
-        >
-          {syncNotice}
-        </div>
-      )}
+      <AuthSessionFeedback state={authState} />
 
       <RouterProvider router={router} />
     </>
