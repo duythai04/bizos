@@ -2,12 +2,9 @@ package com.bizos.core.tenant.application.service;
 
 import com.bizos.core.identity.TenantIdentityAccess;
 
+import com.bizos.core.tenant.TenantPermission;
 import com.bizos.core.tenant.api.dto.response.TenantResponse;
 import com.bizos.core.tenant.domain.enums.TenantMembershipStatus;
-import com.bizos.core.tenant.domain.enums.TenantRole;
-import com.bizos.core.tenant.domain.model.Tenant;
-import com.bizos.core.tenant.domain.model.TenantMembership;
-import com.bizos.core.tenant.domain.repository.TenantRepository;
 import com.bizos.core.tenant.domain.repository.TenantMembershipRepository;
 
 import com.bizos.shared.exception.BusinessException;
@@ -23,20 +20,21 @@ public class TenantManagementService {
 
     private final TenantIdentityAccess identityAccess;
 
-    private final TenantRepository tenantRepository;
-
     private final TenantMembershipRepository membershipRepository;
+
+    private final TenantAccessService accessService;
 
     public TenantManagementService(
             TenantIdentityAccess identityAccess,
-            TenantRepository tenantRepository,
-            TenantMembershipRepository membershipRepository
+            TenantMembershipRepository membershipRepository,
+            TenantAccessService accessService
     ) {
+
         this.identityAccess = identityAccess;
 
-        this.tenantRepository = tenantRepository;
-
         this.membershipRepository = membershipRepository;
+
+        this.accessService = accessService;
     }
 
     @Transactional(readOnly = true)
@@ -60,20 +58,11 @@ public class TenantManagementService {
     @Transactional(readOnly = true)
     public TenantResponse getTenant(String publicId) {
 
-        Long userId = identityAccess.requireActiveUserId();
-
-        TenantMembership membership = membershipRepository
-                .findByTenant_PublicIdAndUserId(
+        var membership = accessService
+                .requireReadMembership(
                         publicId,
-                        userId
-                )
-                .orElseThrow(this::tenantNotFound);
-
-        if (!membership.isActive()
-                || !membership.getTenant().isActive()) {
-
-            throw tenantNotFound();
-        }
+                        TenantPermission.TENANT_READ
+                );
 
         return TenantResponse.from(membership);
     }
@@ -84,35 +73,15 @@ public class TenantManagementService {
             String name
     ) {
 
-        Long userId = identityAccess
-                .requireActiveUserIdForUpdate();
-
-        TenantMembership membership = membershipRepository
-                .findMembershipForUpdate(
+        var membership = accessService
+                .requireWriteMembership(
                         publicId,
-                        userId
-                )
-                .orElseThrow(this::tenantNotFound);
-
-        if (!membership.isActive()) {
-
-            throw tenantNotFound();
-        }
-
-        Tenant tenant = tenantRepository
-                .findByPublicIdForUpdate(publicId)
-                .orElseThrow(this::tenantNotFound);
-
-        if (!tenant.isActive()) {
-
-            throw tenantNotFound();
-        }
-
-        requireManagementPermission(membership);
+                        TenantPermission.TENANT_UPDATE
+                );
 
         try {
 
-            tenant.rename(name);
+            membership.getTenant().rename(name);
 
         } catch (IllegalArgumentException exception) {
 
@@ -122,35 +91,6 @@ public class TenantManagementService {
             );
         }
 
-        return new TenantResponse(
-                tenant.getPublicId(),
-                tenant.getName(),
-                tenant.getStatus(),
-                membership.getRole()
-        );
-    }
-
-    private void requireManagementPermission(
-            TenantMembership membership
-    ) {
-
-        TenantRole role = membership.getRole();
-
-        if (role != TenantRole.OWNER
-                && role != TenantRole.ADMIN) {
-
-            throw new BusinessException(
-                    ErrorCode.FORBIDDEN,
-                    "Insufficient tenant permissions"
-            );
-        }
-    }
-
-    private BusinessException tenantNotFound() {
-
-        return new BusinessException(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "Tenant not found"
-        );
+        return TenantResponse.from(membership);
     }
 }

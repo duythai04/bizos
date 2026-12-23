@@ -30,21 +30,31 @@ class TenantManagementServiceTest {
     private TenantManagementService service;
 
     @BeforeEach
-    void setUp() {
+void setUp() {
 
-        identityAccess = mock(TenantIdentityAccess.class);
+    identityAccess = mock(TenantIdentityAccess.class);
 
-        tenantRepository = mock(TenantRepository.class);
+    tenantRepository = mock(TenantRepository.class);
 
-        membershipRepository =
-                mock(TenantMembershipRepository.class);
+    membershipRepository =
+            mock(TenantMembershipRepository.class);
 
-        service = new TenantManagementService(
-                identityAccess,
-                tenantRepository,
-                membershipRepository
-        );
-    }
+    var authorizationService =
+            new TenantAuthorizationService();
+
+    var accessService = new TenantAccessService(
+            identityAccess,
+            tenantRepository,
+            membershipRepository,
+            authorizationService
+    );
+
+    service = new TenantManagementService(
+            identityAccess,
+            membershipRepository,
+            accessService
+    );
+}
 
     @Test
     void shouldRejectAccessWithoutMembership() {
@@ -69,47 +79,50 @@ class TenantManagementServiceTest {
     }
 
     @Test
-    void shouldRejectTenantUpdateByStaff() {
+void shouldRejectTenantUpdateByStaff() {
 
-        Tenant tenant = Tenant.create("Thai Coffee");
+    Tenant tenant = Tenant.create("Thai Coffee");
 
-        TenantMembership membership =
-                mock(TenantMembership.class);
+    TenantMembership membership =
+            mock(TenantMembership.class);
 
-        when(identityAccess.requireActiveUserIdForUpdate())
-                .thenReturn(1L);
+    when(identityAccess.requireActiveUserIdForUpdate())
+            .thenReturn(1L);
 
-        when(membership.isActive())
-                .thenReturn(true);
+    when(membership.isActive())
+            .thenReturn(true);
 
-        when(membership.getRole())
-                .thenReturn(TenantRole.STAFF);
+    when(membership.getTenant())
+            .thenReturn(tenant);
 
-        when(membershipRepository.findMembershipForUpdate(
-                tenant.getPublicId(),
-                1L
-        )).thenReturn(Optional.of(membership));
+    when(membership.getRole())
+            .thenReturn(TenantRole.STAFF);
 
-        when(tenantRepository.findByPublicIdForUpdate(
-                tenant.getPublicId()
-        )).thenReturn(Optional.of(tenant));
+    when(tenantRepository.findByPublicIdForUpdate(
+            tenant.getPublicId()
+    )).thenReturn(Optional.of(tenant));
 
-        var exception = assertThrows(
-                BusinessException.class,
-                () -> service.updateTenant(
-                        tenant.getPublicId(),
-                        "Updated Coffee"
-                )
-        );
+    when(membershipRepository.findMembershipForUpdate(
+            tenant.getPublicId(),
+            1L
+    )).thenReturn(Optional.of(membership));
 
-        assertEquals(
-                ErrorCode.FORBIDDEN,
-                exception.getErrorCode()
-        );
+    var exception = assertThrows(
+            BusinessException.class,
+            () -> service.updateTenant(
+                    tenant.getPublicId(),
+                    "Updated Coffee"
+            )
+    );
 
-        assertEquals(
-                "Thai Coffee",
-                tenant.getName()
-        );
-    }
+    assertEquals(
+            ErrorCode.FORBIDDEN,
+            exception.getErrorCode()
+    );
+
+    assertEquals(
+            "Thai Coffee",
+            tenant.getName()
+    );
+}
 }
