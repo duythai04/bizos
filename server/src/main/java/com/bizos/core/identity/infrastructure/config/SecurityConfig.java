@@ -41,13 +41,16 @@ public class SecurityConfig {
             CorsConfigurationSource corsConfigurationSource
     ) {
         this.authenticationEntryPoint = authenticationEntryPoint;
+
         this.accessDeniedHandler = accessDeniedHandler;
+
         this.corsConfigurationSource = corsConfigurationSource;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
+
             @Value("${bizos.security.cookie.secure:false}")
             boolean secureCookie
     ) throws Exception {
@@ -79,6 +82,7 @@ public class SecurityConfig {
                                     public <O extends CsrfFilter> O postProcess(
                                             O filter
                                     ) {
+
                                         filter.setRequireCsrfProtectionMatcher(
                                                 CsrfFilter.DEFAULT_CSRF_MATCHER
                                         );
@@ -120,6 +124,7 @@ public class SecurityConfig {
                                 DispatcherType.ERROR
                         ).permitAll()
 
+                        // public endpoints
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/health",
@@ -138,11 +143,13 @@ public class SecurityConfig {
                                 "/api/v1/auth/reset-password"
                         ).permitAll()
 
+                        // restricted endpoints
                         .requestMatchers(
-                        "/actuator/**",
-                        "/api/v1/admin/**"
+                                "/actuator/**",
+                                "/api/v1/admin/**"
                         ).denyAll()
 
+                        // account endpoints
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/users/me",
@@ -166,8 +173,25 @@ public class SecurityConfig {
                                 "/api/v1/auth/sessions/*"
                         ).authenticated()
 
+                        // tenant endpoints
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/tenants",
+                                "/api/v1/tenants/*"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/tenants"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/tenants/*"
+                        ).authenticated()
+
                         .anyRequest().denyAll()
-                                        );
+                );
 
         return http.build();
     }
