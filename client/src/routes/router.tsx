@@ -20,9 +20,15 @@ import { PricingPage } from "@/features/platform/pricing";
 
 import { ProtectedRoute } from "./guards/ProtectedRoute";
 import { GuestRoute } from "./guards/GuestRoute";
+import { TenantRouteGuard } from "@/features/core/tenant/guards/TenantRouteGuard";
 
+import { TenantLayout } from "@/features/core/tenant/layouts/TenantLayout";
+
+import { TenantOverviewPage } from "@/features/core/tenant/pages/TenantOverviewPage";
 import { paths } from "./paths";
+import { TenantMembersPage } from "@/features/core/tenant/pages/TenantMembersPage";
 
+import { TenantInvitationsPage } from "@/features/core/tenant/pages/TenantInvitationsPage";
 const LazyRegisterPage = lazy(() =>
   import("@/features/core/auth/pages/RegisterPage").then((module) => ({
     default: module.RegisterPage,
@@ -75,6 +81,12 @@ const LazySessionManagementPage = lazy(() =>
       default: module.SessionManagementPage,
     }),
   ),
+);
+
+const LazyTenantSelectionPage = lazy(() =>
+  import("@/features/core/tenant/pages/TenantSelectionPage").then((module) => ({
+    default: module.TenantSelectionPage,
+  })),
 );
 
 function AuthPageLoading() {
@@ -269,6 +281,88 @@ export const routes: RouteObject[] = [
       {
         path: "*",
         element: <NotFoundPage />,
+      },
+
+      {
+        path: paths.tenant.root,
+
+        element: <ProtectedRoute />,
+
+        children: [
+          {
+            index: true,
+
+            element: (
+              <Suspense fallback={<AuthPageLoading />}>
+                <LazyTenantSelectionPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+
+      {
+        path: "members",
+
+        element: <TenantMembersPage />,
+      },
+
+      {
+        path: paths.tenant.root,
+
+        element: <ProtectedRoute />,
+
+        children: [
+          {
+            index: true,
+
+            element: (
+              <Suspense fallback={<AuthPageLoading />}>
+                <LazyTenantSelectionPage />
+              </Suspense>
+            ),
+          },
+
+          {
+            path: ":tenantId",
+
+            element: <TenantRouteGuard />,
+
+            children: [
+              {
+                element: <TenantLayout />,
+
+                children: [
+                  {
+                    index: true,
+
+                    element: <Navigate to="overview" replace />,
+                  },
+
+                  {
+                    path: "overview",
+
+                    element: <TenantOverviewPage />,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+
+      {
+        path: paths.tenant.invitations,
+
+        element: <ProtectedRoute />,
+
+        children: [
+          {
+            index: true,
+
+            element: <TenantInvitationsPage />,
+          },
+        ],
       },
     ],
   },

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { Coffee, ShieldCheck, UserRound } from "lucide-react";
+import { Building2, Coffee, ShieldCheck, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -76,6 +76,20 @@ export function DashboardPage() {
           )}
 
           <div className="space-y-3">
+            {loggingOut ? (
+              <Button type="button" className="h-11 w-full gap-2" disabled>
+                <Building2 className="size-4" aria-hidden="true" />
+                Quản lý doanh nghiệp
+              </Button>
+            ) : (
+              <Button asChild className="h-11 w-full gap-2">
+                <Link to={paths.tenant.root}>
+                  <Building2 className="size-4" aria-hidden="true" />
+                  Quản lý doanh nghiệp
+                </Link>
+              </Button>
+            )}
+
             {loggingOut ? (
               <Button
                 type="button"

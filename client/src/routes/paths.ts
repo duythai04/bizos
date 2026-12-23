@@ -18,6 +18,20 @@ export const paths = {
     sessions: "/account/sessions",
   },
 
+  tenant: {
+    root: "/tenants",
+
+    invitations: "/tenant-invitations",
+
+    detail: (tenantId: string) => `/tenants/${encodeURIComponent(tenantId)}`,
+
+    overview: (tenantId: string) =>
+      `/tenants/${encodeURIComponent(tenantId)}/overview`,
+
+    members: (tenantId: string) =>
+      `/tenants/${encodeURIComponent(tenantId)}/members`,
+  },
+
   coffee: {
     root: "/coffee",
     dashboard: "/coffee/dashboard",
