@@ -89,7 +89,15 @@ class Client:
             }
         )
 
+        if status != 200:
+            print("Login status:", status)
+
+        if isinstance(body, dict):
+            print("Error code:", body.get("code"))
+            print("Error message:", body.get("message"))
+
         expect(status, 200, "Login")
+
 
         self.token = body["data"]["accessToken"]
 

@@ -213,6 +213,26 @@ public class SecurityConfig {
                                 "/api/v1/tenants/*/members/*"
                         ).authenticated()
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/tenants/*/branches",
+                                "/api/v1/tenants/*/branches/*",
+                                "/api/v1/tenants/*/products",
+                                "/api/v1/tenants/*/products/*/access"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/tenants/*/branches",
+                                "/api/v1/tenants/*/products/*/activate"
+                        ).authenticated()
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/tenants/*/branches/*",
+                                "/api/v1/tenants/*/branches/*/status"
+                        ).authenticated()
+
                         .anyRequest().denyAll()
                 );
 
