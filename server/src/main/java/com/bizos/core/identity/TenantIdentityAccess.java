@@ -9,7 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class TenantIdentityAccess {
@@ -22,6 +25,7 @@ public class TenantIdentityAccess {
             CurrentUser currentUser,
             UserRepository userRepository
     ) {
+
         this.currentUser = currentUser;
 
         this.userRepository = userRepository;
@@ -30,24 +34,57 @@ public class TenantIdentityAccess {
     @Transactional(readOnly = true)
     public Long requireActiveUserId() {
 
-        String publicId = currentUser.getPublicId();
-
         return requireActiveUser(
-                userRepository.findByPublicId(publicId)
+                userRepository.findByPublicId(
+                        currentUser.getPublicId()
+                )
         );
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public Long requireActiveUserIdForUpdate() {
 
-        String publicId = currentUser.getPublicId();
-
         return requireActiveUser(
-                userRepository.findByPublicIdForUpdate(publicId)
+                userRepository.findByPublicIdForUpdate(
+                        currentUser.getPublicId()
+                )
         );
     }
 
-    private Long requireActiveUser(Optional<User> optionalUser) {
+    @Transactional(readOnly = true)
+    public Optional<Long> findActiveUserIdByEmail(
+            String email
+    ) {
+
+        return userRepository
+                .findByEmail(User.normalizeEmail(email))
+                .filter(User::canLogin)
+                .map(User::getId);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, MemberAccount> getMemberAccounts(
+            Collection<Long> userIds
+    ) {
+
+        return userRepository.findAllById(userIds)
+                .stream()
+                .collect(
+                        Collectors.toMap(
+                                User::getId,
+
+                                user -> new MemberAccount(
+                                        user.getPublicId(),
+                                        user.getFullName(),
+                                        user.getEmail()
+                                )
+                        )
+                );
+    }
+
+    private Long requireActiveUser(
+            Optional<User> optionalUser
+    ) {
 
         User user = optionalUser
                 .orElseThrow(SessionException::userNotFound);
@@ -58,5 +95,16 @@ public class TenantIdentityAccess {
         }
 
         return user.getId();
+    }
+
+    public record MemberAccount(
+
+            String publicId,
+
+            String fullName,
+
+            String email
+
+    ) {
     }
 }

@@ -4,5 +4,7 @@ public enum TenantMembershipStatus {
 
     ACTIVE,
 
-    DISABLED
+    DISABLED,
+
+    PENDING
 }

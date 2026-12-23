@@ -29,6 +29,10 @@ public interface TenantMembershipRepository
             TenantMembershipStatus status
     );
 
+    List<TenantMembership> findAllByTenant_PublicIdOrderByIdAsc(
+            String tenantPublicId
+    );
+
     boolean existsByTenant_IdAndUserId(
             Long tenantId,
             Long userId
@@ -43,6 +47,41 @@ public interface TenantMembershipRepository
             """)
     Optional<TenantMembership> findMembershipForUpdate(
             @Param("tenantPublicId") String tenantPublicId,
+            @Param("userId") Long userId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select m
+            from TenantMembership m
+            where m.tenant.publicId = :tenantPublicId
+              and m.publicId = :membershipPublicId
+            """)
+    Optional<TenantMembership> findTargetMemberForUpdate(
+            @Param("tenantPublicId") String tenantPublicId,
+            @Param("membershipPublicId") String membershipPublicId
+    );
+
+    @Query("""
+            select m.tenant.publicId
+            from TenantMembership m
+            where m.invitationPublicId = :invitationPublicId
+              and m.userId = :userId
+            """)
+    Optional<String> findInvitationTenant(
+            @Param("invitationPublicId") String invitationPublicId,
+            @Param("userId") Long userId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select m
+            from TenantMembership m
+            where m.invitationPublicId = :invitationPublicId
+              and m.userId = :userId
+            """)
+    Optional<TenantMembership> findInvitationForUpdate(
+            @Param("invitationPublicId") String invitationPublicId,
             @Param("userId") Long userId
     );
 }
